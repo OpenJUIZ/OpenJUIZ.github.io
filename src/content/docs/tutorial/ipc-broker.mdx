@@ -518,7 +518,7 @@ For the shared memory settings (`ulimit -l` on Linux and macOS) and other detail
 
 ## Other options
 
-There are four brokers: the three above and the QUIC broker. HTTP, IPC and QUIC are built into the `juiz` command, and Zenoh is installed with `juiz broker install zenoh`. You can choose any of them without changing the Process code.
+There are four brokers: the three above and the QUIC broker. HTTP and IPC are built into the `juiz` command; Zenoh is installed with `juiz broker install zenoh`, and QUIC with `juiz broker install qmp` (QUIC is built in up to juiz 0.4.0). You can choose any of them without changing the Process code.
 
 | | HTTP (`http`) | IPC (`ipc`) | Zenoh (`zenoh`) | QUIC (`qmp`) |
 | --- | --- | --- | --- | --- |
@@ -529,7 +529,7 @@ There are four brokers: the three above and the QUIC broker. HTTP, IPC and QUIC 
 | Browser, web UI | Yes | No | No | No |
 | Good for | Small values; using a browser or the web UI | Within one machine; large data such as images | Sending fast to other machines | Encrypting the path to other machines |
 
-Until the Zenoh broker arrived, the QUIC broker was the choice for sending images to other machines. Zenoh is faster now, so choose QUIC when you want the path encrypted. To use it, write `type_name: qmp` in `brokers` and start IDs with `qmp://`; everything else is the same as above.
+Until the Zenoh broker arrived, the QUIC broker was the choice for sending images to other machines. Zenoh is faster now, so choose QUIC when you want the path encrypted. From the version after juiz 0.4.0 it is not built into `juiz`, so install it first with `juiz broker install qmp` (→ [Broker plugins](/guides/broker-plugin/)). To use it, write `type_name: qmp` in `brokers` and start IDs with `qmp://`; everything else is the same as above.
 
 ```yaml
 "brokers":
@@ -549,7 +549,7 @@ How to choose a broker and how large data such as images are handled are summari
 
 ## Summary
 
-- The transport in juiz is a broker, and besides HTTP you can choose IPC, Zenoh and QUIC. HTTP, IPC and QUIC are built into the `juiz` command, and Zenoh is installed with `juiz broker install zenoh`. You create them all with `brokers` in the configuration file. IPC can also be created with `--ipc <name>`.
+- The transport in juiz is a broker, and besides HTTP you can choose IPC, Zenoh and QUIC. HTTP and IPC are built into the `juiz` command; Zenoh is installed with `juiz broker install zenoh`, and QUIC with `juiz broker install qmp`. You create them all with `brokers` in the configuration file. IPC can also be created with `--ipc <name>`.
 - The start of an ID (`http://`, `ipc://`, `zenoh://`, `qmp://`) tells which broker it goes through. `juiz -s`, `process call` and `connection create` use another broker just by changing the ID.
 - One juiz can have several brokers at the same time, and the same Process has one ID per broker. `broker_type` in `mastersystem` chooses the broker for joining as a subsystem, and the Topic values then travel over that broker.
 - IPC within one machine and Zenoh between machines are the fast choices. You can keep HTTP for the browser and the web UI.

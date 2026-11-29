@@ -9,13 +9,20 @@ Some brokers are built into the `juiz` command, and others are **plugins that yo
 
 | Kind | Brokers | How to get them |
 |---|---|---|
-| Built in | HTTP (`http`), IPC (`ipc`), QUIC (`qmp`) | Nothing to do. They come with `juiz` |
-| Installed later | Zenoh (`zenoh`) | `juiz broker install zenoh` |
+| Built in | HTTP (`http`), IPC (`ipc`) | Nothing to do. They come with `juiz` |
+| Installed later | Zenoh (`zenoh`), QUIC (`qmp`) | `juiz broker install zenoh`, `juiz broker install qmp` |
 
 Brokers that you install later are built against the **broker plugin C ABI**. `juiz` can load one even if it was built with a different rustc or a different juiz version, as long as the ABI version matches. That is why they can be shipped as prebuilt archives for each OS and installed with `juiz broker install`, and why heavy dependencies such as Zenoh stay out of `juiz` itself.
 
 :::note[Available from juiz 0.4.0]
 The `juiz broker` command and the broker plugin C ABI are available from juiz 0.4.0. For installing the Zenoh broker with juiz 0.3.7 and earlier, see [Zenoh broker](/guides/zenoh-broker/#installing-with-juiz-037-and-earlier).
+:::
+
+:::caution[QUIC (`qmp`) is installed later from the version after juiz 0.4.0]
+Up to juiz 0.4.0, the QUIC broker (`qmp`) is built into `juiz`. From the version after 0.4.0 it is no longer built in, so install it with `juiz broker install qmp` when you use it ([OpenJUIZ/juiz_qmp_broker](https://github.com/OpenJUIZ/juiz_qmp_broker), from 0.5.0). The configuration file and `qmp://` IDs are written the same way as before.
+
+- Without it, the default route to other machines when you connect by [name](/guides/naming/) is `http`.
+- If you loaded the plugin that came with juiz through `plugins.broker_factories.qmp_broker` in the configuration file, switch to `juiz broker install qmp` (to load it by path, the library is now named `juiz_qmp_broker`).
 :::
 
 ## The `juiz broker` command
@@ -37,7 +44,7 @@ juiz broker install zenoh
 #    Use it with 'type_name: zenoh' in the conf, or IDs like zenoh://<host>:<port>/…
 ```
 
-`juiz` keeps a small table from names to the repositories to download from. For now it has only `zenoh` (→ [OpenJUIZ/juiz_zenoh_broker](https://github.com/OpenJUIZ/juiz_zenoh_broker)).
+`juiz` keeps a small table from names to the repositories to download from. For now it has `zenoh` (→ [OpenJUIZ/juiz_zenoh_broker](https://github.com/OpenJUIZ/juiz_zenoh_broker)) and `qmp` (→ [OpenJUIZ/juiz_qmp_broker](https://github.com/OpenJUIZ/juiz_qmp_broker), from the version after juiz 0.4.0).
 
 - Without a version, it looks through the repository's GitHub Releases from the newest and installs the first one that has an archive for **an ABI version this `juiz` can load** and for your OS and CPU. When it skips a newer release that needs another ABI version, it says so in a `note:` line.
 - `--version <version>` picks a version (`0.4.0` and `v0.4.0` both work).
@@ -63,7 +70,7 @@ juiz broker list
 # => TYPE   VERSION  PLUGIN                     STATUS   PATH
 #    http   -        -                          builtin  -
 #    ipc    -        -                          builtin  -
-#    qmp    -        -                          builtin  -
+#    qmp    0.5.0    juiz_qmp_broker (ABI 1)    used     /home/me/.juiz/brokers/qmp/0.5.0
 #    zenoh  0.4.0    juiz_zenoh_broker (ABI 1)  used     /home/me/.juiz/brokers/zenoh/0.4.0
 ```
 
@@ -110,7 +117,7 @@ When the [naming service](/guides/naming/) looks up where to connect from a name
 `juiz` looks for a broker type in this order and uses the first one it finds:
 
 1. A plugin loaded through `plugins.broker_factories` in the configuration file
-2. Built in (`http`, `ipc`, `qmp`)
+2. Built in (`http`, `ipc`; up to juiz 0.4.0, also `qmp`)
 3. Installed with `juiz broker install`
 
 Step 3 is only taken when a type that 1 and 2 do not have is needed. If the type is nowhere, the error tells you how to install it:

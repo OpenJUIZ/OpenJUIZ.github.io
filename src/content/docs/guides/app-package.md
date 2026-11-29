@@ -216,7 +216,7 @@ Choices appear only when both standard input and standard error are terminals, a
 
 ### When a port is in use
 
-Before starting, `juiz run` tries the ports of the brokers it will start (HTTP and qmp). If one is in use, it checks whether the program on it is a juiz, and asks.
+Before starting, `juiz run` tries the ports of the brokers it will start (HTTP, and qmp if used). If one is in use, it checks whether the program on it is a juiz, and asks.
 
 ```text
 port 8000 is in use by another juiz (talker_listener 0.1.0).

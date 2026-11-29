@@ -9,13 +9,20 @@ sidebar:
 
 | 種類 | ブローカー | 入れ方 |
 |---|---|---|
-| 組み込み | HTTP(`http`)・IPC(`ipc`)・QUIC(`qmp`) | 要りません。`juiz` を入れればそのまま使えます |
-| 後から入れる | Zenoh(`zenoh`) | `juiz broker install zenoh` |
+| 組み込み | HTTP(`http`)・IPC(`ipc`) | 要りません。`juiz` を入れればそのまま使えます |
+| 後から入れる | Zenoh(`zenoh`)・QUIC(`qmp`) | `juiz broker install zenoh`・`juiz broker install qmp` |
 
 後から入れるブローカーは、**ブローカーのプラグインの C ABI** で作られています。読み込む `juiz` と違う rustc・違う版の juiz でビルドしたものでも、ABI の版が同じなら読み込めます。そのため、OS ごとにビルド済みのアーカイブを配り、`juiz broker install` で入れるだけで使えます。重い依存(Zenoh など)を `juiz` 本体に入れずに済みます。
 
 :::note[juiz 0.4.0 から使えます]
 `juiz broker` コマンドとブローカーのプラグインの C ABI は、juiz 0.4.0 から使えます。juiz 0.3.7 までの Zenoh ブローカーの入れ方は [Zenoh ブローカー](/ja/guides/zenoh-broker/#juiz-037-までの入れ方) を見てください。
+:::
+
+:::caution[QUIC(`qmp`)は juiz 0.4.0 の次の版から後から入れる形に]
+juiz 0.4.0 までは QUIC ブローカー(`qmp`)が `juiz` に組み込まれています。0.4.0 の次の版からは組み込まなくなるので、使うときは `juiz broker install qmp` で入れてください([OpenJUIZ/juiz_qmp_broker](https://github.com/OpenJUIZ/juiz_qmp_broker)、0.5.0 から)。設定ファイルと `qmp://` の書き方は今までと同じです。
+
+- 入れていなければ、[名前](/ja/guides/naming/)で別の機械につなぐときの既定の経路は `http` になります。
+- 設定ファイルの `plugins.broker_factories.qmp_broker` で juiz に付いていたプラグインを読んでいたときは、`juiz broker install qmp` に替えてください(パスを書いて読むなら、ライブラリの名前は `juiz_qmp_broker` です)。
 :::
 
 ## `juiz broker` コマンド
@@ -37,7 +44,7 @@ juiz broker install zenoh
 #    Use it with 'type_name: zenoh' in the conf, or IDs like zenoh://<host>:<port>/…
 ```
 
-`juiz` は、名前から取得先のリポジトリを引く小さな表を持っています。今あるのは `zenoh`(→ [OpenJUIZ/juiz_zenoh_broker](https://github.com/OpenJUIZ/juiz_zenoh_broker))だけです。
+`juiz` は、名前から取得先のリポジトリを引く小さな表を持っています。今あるのは `zenoh`(→ [OpenJUIZ/juiz_zenoh_broker](https://github.com/OpenJUIZ/juiz_zenoh_broker))と `qmp`(→ [OpenJUIZ/juiz_qmp_broker](https://github.com/OpenJUIZ/juiz_qmp_broker)、juiz 0.4.0 の次の版から)です。
 
 - 版を省くと、そのリポジトリの GitHub Releases を新しい順に見て、**その `juiz` が読める ABI の版** で、その OS・CPU 向けのアーカイブがある最初のリリースを入れます。もっと新しいリリースが別の ABI の版を必要とするときは、飛ばしたことを `note:` で知らせます。
 - `--version <版>` で版を決められます(`0.4.0` でも `v0.4.0` でも)。
@@ -63,7 +70,7 @@ juiz broker list
 # => TYPE   VERSION  PLUGIN                     STATUS   PATH
 #    http   -        -                          builtin  -
 #    ipc    -        -                          builtin  -
-#    qmp    -        -                          builtin  -
+#    qmp    0.5.0    juiz_qmp_broker (ABI 1)    used     /home/me/.juiz/brokers/qmp/0.5.0
 #    zenoh  0.4.0    juiz_zenoh_broker (ABI 1)  used     /home/me/.juiz/brokers/zenoh/0.4.0
 ```
 
@@ -110,7 +117,7 @@ juiz -s zenoh://127.0.0.1:7448 process list
 `juiz` は、ある種類名のブローカーを次の順で探し、最初に見つかったものを使います。
 
 1. 設定ファイルの `plugins.broker_factories` で読み込んだプラグイン
-2. 組み込み(`http`・`ipc`・`qmp`)
+2. 組み込み(`http`・`ipc`。juiz 0.4.0 までは `qmp` も)
 3. `juiz broker install` で入れたもの
 
 3 は、1・2 に無い種類が要るようになったときにだけ読み込みます。どこにも無ければ、次のように入れ方を案内するエラーになります。

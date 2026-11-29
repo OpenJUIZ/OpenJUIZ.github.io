@@ -518,7 +518,7 @@ Zenoh ブローカーは暗号化もアクセス制御もしません。信頼�
 
 ## ほかの選択肢
 
-ブローカーは、ここまでの 3 つと QUIC ブローカーの 4 種類です。HTTP・IPC・QUIC は `juiz` コマンドに組み込まれていて、Zenoh は `juiz broker install zenoh` で入れます。どれも、Process のコードを変えずに選べます。
+ブローカーは、ここまでの 3 つと QUIC ブローカーの 4 種類です。HTTP・IPC は `juiz` コマンドに組み込まれていて、Zenoh は `juiz broker install zenoh`、QUIC は `juiz broker install qmp` で入れます(QUIC は juiz 0.4.0 までは組み込み)。どれも、Process のコードを変えずに選べます。
 
 | | HTTP(`http`) | IPC(`ipc`) | Zenoh(`zenoh`) | QUIC(`qmp`) |
 | --- | --- | --- | --- | --- |
@@ -529,7 +529,7 @@ Zenoh ブローカーは暗号化もアクセス制御もしません。信頼�
 | ブラウザ・管理画面 | 使える | 使えない | 使えない | 使えない |
 | 向いている場面 | 小さな値、ブラウザや管理画面から触るとき | 同じマシンの中、画像など大きなデータ | 別のマシンへ速く送るとき | 別のマシンへの経路を暗号化したいとき |
 
-QUIC ブローカーは、Zenoh ブローカーが入るまで、別のマシンへ画像を送るときの選択肢でした。今は Zenoh の方が速いので、経路を暗号化したいときに選びます。使い方は、設定ファイルの `brokers` に `type_name: qmp` を書き、ID の先頭を `qmp://` にするだけで、ここまでと同じです。
+QUIC ブローカーは、Zenoh ブローカーが入るまで、別のマシンへ画像を送るときの選択肢でした。今は Zenoh の方が速いので、経路を暗号化したいときに選びます。juiz 0.4.0 の次の版からは `juiz` に組み込まれていないので、先に `juiz broker install qmp` で入れてください(→ [ブローカーのプラグイン](/ja/guides/broker-plugin/))。使い方は、設定ファイルの `brokers` に `type_name: qmp` を書き、ID の先頭を `qmp://` にするだけで、ここまでと同じです。
 
 ```yaml
 "brokers":
@@ -549,7 +549,7 @@ QUIC ブローカーは UDP のポートを使い、使用中なら起動に失�
 
 ## まとめ
 
-- juiz の通信の部分はブローカーで、HTTP のほかに IPC・Zenoh・QUIC を選べます。HTTP・IPC・QUIC は `juiz` コマンドに組み込まれていて、Zenoh は `juiz broker install zenoh` で入れます。どれも設定ファイルの `brokers` で作ります。IPC は `--ipc <名前>` でも作れます。
+- juiz の通信の部分はブローカーで、HTTP のほかに IPC・Zenoh・QUIC を選べます。HTTP・IPC は `juiz` コマンドに組み込まれていて、Zenoh は `juiz broker install zenoh`、QUIC は `juiz broker install qmp` で入れます。どれも設定ファイルの `brokers` で作ります。IPC は `--ipc <名前>` でも作れます。
 - ID の先頭(`http://`・`ipc://`・`zenoh://`・`qmp://`)が、どのブローカーを通るかを表します。`juiz -s`・`process call`・`connection create` は、ID を変えるだけで別のブローカーを使います。
 - 1 つの juiz は複数のブローカーを同時に持てます。同じ Process に、ブローカーごとの ID があります。`mastersystem` の `broker_type` で、サブシステムとしてつなぐブローカーを選ぶと、Topic の値もそのブローカーで届きます。
 - 同じマシンの中は IPC、別のマシンとは Zenoh が速い選択です。HTTP は、ブラウザや管理画面から触るために残しておけます。

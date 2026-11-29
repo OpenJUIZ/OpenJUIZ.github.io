@@ -26,7 +26,7 @@ The Zenoh broker is available from juiz 0.2.9. From juiz 0.4.0 it is no longer b
 As a rule of thumb:
 
 - **To send images to another machine fast**, use Zenoh. Use it inside a network you trust (it does not encrypt).
-- **To encrypt the link**, use QUIC.
+- **To encrypt the link**, use QUIC. From the version after juiz 0.4.0 it is installed the same way as Zenoh, with `juiz broker install qmp`.
 - **Within one machine only**, IPC is the fastest and opens no port. When some peers are on the same machine and some are not, a single Zenoh broker reaches both.
 
 For choosing among all brokers and handling large data such as images, see [Choosing a broker and large data](/guides/large-data/).
