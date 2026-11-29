@@ -14,8 +14,8 @@ The ROS 2 broker connects an existing juiz app to ROS 2 by adding one broker to 
 
 DDS is provided by [rustorb-dds](https://github.com/rustorb/rustorb-dds), written in pure Rust. **You do not need ROS 2 installed on the juiz side.** The ROS 2 side keeps its default rmw (Fast DDS or Cyclone DDS).
 
-:::caution[From the release after juiz 0.5.0]
-The ROS 2 broker (juiz_ros2_broker 0.1.0) is available from the release after juiz 0.5.0. You can install it with `juiz broker install ros2` on juiz 0.5.0, but images, exporting your own types, the type description service, and services do not work there.
+:::caution[From juiz 0.6.0]
+The ROS 2 broker (juiz_ros2_broker 0.1.0) is available from juiz 0.6.0. You can install it with `juiz broker install ros2` on juiz 0.5.0, but only Topics work there; images, exporting your own types (`juiz idl export-ros2`), the type description service, and services do not.
 :::
 
 ## Supported ROS 2 distributions

@@ -14,8 +14,8 @@ ROS 2 ブローカーは、設定ファイルにブローカーを 1 つ足す�
 
 DDS には純 Rust の [rustorb-dds](https://github.com/rustorb/rustorb-dds) を使っています。**juiz の側に ROS 2 を入れる必要はありません。** ROS 2 の側は既定の rmw(Fast DDS・Cyclone DDS)のままでつながります。
 
-:::caution[juiz 0.5.0 の次の版から]
-ROS 2 ブローカー(juiz_ros2_broker 0.1.0)は、juiz 0.5.0 の次の版から使えます。0.5.0 の `juiz` でも `juiz broker install ros2` で入れられますが、画像・独自型の書き出し・型記述サービス・service は使えません。
+:::caution[juiz 0.6.0 から]
+ROS 2 ブローカー(juiz_ros2_broker 0.1.0)は、juiz 0.6.0 から使えます。0.5.0 の `juiz` でも `juiz broker install ros2` で入れられますが、Topic の出し入れだけで、画像・独自型の書き出し(`juiz idl export-ros2`)・型記述サービス・service は使えません。
 :::
 
 ## 対応する ROS 2
