@@ -453,6 +453,8 @@ Standard messages whose dictionary shape (field names and nesting) is the same a
 - Messages with a different shape, such as `geometry_msgs/Pose2D` (ROS 2 has `x, y, theta`; juiz_std has `position, theta`) or `sensor_msgs/Image` (juiz passes pixels as the `image` type), are not replaced and are imported as `ros2.*` types.
 - To import the ROS 2 types as they are, without replacing, add `--no-std-map`.
 
+To exchange Topics and services with running ROS 2 nodes, use the [ROS 2 broker](/guides/ros2-broker/). The ROS 2 types the broker imports have the same fingerprints as the types imported here, and `juiz idl export-ros2` writes juiz types out as ROS 2 packages.
+
 ## Detailed specification
 
 The details are in [docs/spec/datatype.md](https://github.com/OpenJUIZ/juiz/blob/main/docs/spec/datatype.md) in the juiz repository (in Japanese; importing ROS 2 types is in §10 and §25).

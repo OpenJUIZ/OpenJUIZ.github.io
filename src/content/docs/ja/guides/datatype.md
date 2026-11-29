@@ -453,6 +453,8 @@ process AddTwoInts_Response add_two_ints(long a = 0, long b = 0);
 - `geometry_msgs/Pose2D`(ROS 2 は `x, y, theta`、juiz_std は `position, theta`)や `sensor_msgs/Image`(juiz では画素を `image` 型で渡す)のように形が違うものは置き換えず、`ros2.*` の型として取り込みます。
 - 置き換えずに ROS 2 の型のまま取り込むには `--no-std-map` を付けます。
 
+動いている ROS 2 のノードと Topic・service をやりとりするときは [ROS 2 ブローカー](/ja/guides/ros2-broker/) を使います。ブローカーが取り込む ROS 2 の型は、ここで取り込んだ型と同じ指紋になり、juiz の型を ROS 2 のパッケージに書き出す `juiz idl export-ros2` もあります。
+
 ## 詳しい仕様
 
 細かな決まりは、juiz のリポジトリの [docs/spec/datatype.md](https://github.com/OpenJUIZ/juiz/blob/main/docs/spec/datatype.md) にあります(ROS 2 の型の取り込みは §10 と §25)。

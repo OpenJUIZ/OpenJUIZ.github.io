@@ -10,7 +10,7 @@ Some brokers are built into the `juiz` command, and others are **plugins that yo
 | Kind | Brokers | How to get them |
 |---|---|---|
 | Built in | HTTP (`http`), IPC (`ipc`) | Nothing to do. They come with `juiz` |
-| Installed later | Zenoh (`zenoh`), QUIC (`qmp`) | `juiz broker install zenoh`, `juiz broker install qmp` |
+| Installed later | Zenoh (`zenoh`), QUIC (`qmp`), ROS 2 (`ros2`) | `juiz broker install zenoh`, `juiz broker install qmp`, `juiz broker install ros2` |
 
 Brokers that you install later are built against the **broker plugin C ABI**. `juiz` can load one even if it was built with a different rustc or a different juiz version, as long as the ABI version matches. That is why they can be shipped as prebuilt archives for each OS and installed with `juiz broker install`, and why heavy dependencies such as Zenoh stay out of `juiz` itself.
 
@@ -44,7 +44,7 @@ juiz broker install zenoh
 #    Use it with 'type_name: zenoh' in the conf, or IDs like zenoh://<host>:<port>/…
 ```
 
-`juiz` keeps a small table from names to the repositories to download from. For now it has `zenoh` (→ [OpenJUIZ/juiz_zenoh_broker](https://github.com/OpenJUIZ/juiz_zenoh_broker)) and `qmp` (→ [OpenJUIZ/juiz_qmp_broker](https://github.com/OpenJUIZ/juiz_qmp_broker), from juiz 0.5.0).
+`juiz` keeps a small table from names to the repositories to download from. For now it has `zenoh` (→ [OpenJUIZ/juiz_zenoh_broker](https://github.com/OpenJUIZ/juiz_zenoh_broker)) `qmp` (→ [OpenJUIZ/juiz_qmp_broker](https://github.com/OpenJUIZ/juiz_qmp_broker), from juiz 0.5.0), and `ros2` (→ [OpenJUIZ/juiz_ros2_broker](https://github.com/OpenJUIZ/juiz_ros2_broker), the [ROS 2 broker](/guides/ros2-broker/) that publishes and imports juiz Topics as ROS 2 topics).
 
 - Without a version, it looks through the repository's GitHub Releases from the newest and installs the first one that has an archive for **an ABI version this `juiz` can load** and for your OS and CPU. When it skips a newer release that needs another ABI version, it says so in a `note:` line.
 - `--version <version>` picks a version (`0.4.0` and `v0.4.0` both work).

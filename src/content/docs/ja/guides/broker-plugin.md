@@ -10,7 +10,7 @@ sidebar:
 | 種類 | ブローカー | 入れ方 |
 |---|---|---|
 | 組み込み | HTTP(`http`)・IPC(`ipc`) | 要りません。`juiz` を入れればそのまま使えます |
-| 後から入れる | Zenoh(`zenoh`)・QUIC(`qmp`) | `juiz broker install zenoh`・`juiz broker install qmp` |
+| 後から入れる | Zenoh(`zenoh`)・QUIC(`qmp`)・ROS 2(`ros2`) | `juiz broker install zenoh`・`juiz broker install qmp`・`juiz broker install ros2` |
 
 後から入れるブローカーは、**ブローカーのプラグインの C ABI** で作られています。読み込む `juiz` と違う rustc・違う版の juiz でビルドしたものでも、ABI の版が同じなら読み込めます。そのため、OS ごとにビルド済みのアーカイブを配り、`juiz broker install` で入れるだけで使えます。重い依存(Zenoh など)を `juiz` 本体に入れずに済みます。
 
@@ -44,7 +44,7 @@ juiz broker install zenoh
 #    Use it with 'type_name: zenoh' in the conf, or IDs like zenoh://<host>:<port>/…
 ```
 
-`juiz` は、名前から取得先のリポジトリを引く小さな表を持っています。今あるのは `zenoh`(→ [OpenJUIZ/juiz_zenoh_broker](https://github.com/OpenJUIZ/juiz_zenoh_broker))と `qmp`(→ [OpenJUIZ/juiz_qmp_broker](https://github.com/OpenJUIZ/juiz_qmp_broker)、juiz 0.5.0 から)です。
+`juiz` は、名前から取得先のリポジトリを引く小さな表を持っています。今あるのは `zenoh`(→ [OpenJUIZ/juiz_zenoh_broker](https://github.com/OpenJUIZ/juiz_zenoh_broker))、`qmp`(→ [OpenJUIZ/juiz_qmp_broker](https://github.com/OpenJUIZ/juiz_qmp_broker)、juiz 0.5.0 から)、`ros2`(→ [OpenJUIZ/juiz_ros2_broker](https://github.com/OpenJUIZ/juiz_ros2_broker)、juiz の Topic を ROS 2 の topic として出し入れする [ROS 2 ブローカー](/ja/guides/ros2-broker/))です。
 
 - 版を省くと、そのリポジトリの GitHub Releases を新しい順に見て、**その `juiz` が読める ABI の版** で、その OS・CPU 向けのアーカイブがある最初のリリースを入れます。もっと新しいリリースが別の ABI の版を必要とするときは、飛ばしたことを `note:` で知らせます。
 - `--version <版>` で版を決められます(`0.4.0` でも `v0.4.0` でも)。

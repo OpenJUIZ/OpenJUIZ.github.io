@@ -92,7 +92,7 @@ Process の出力を、別の Process の引数につなぐ使い方です。デ
 
 ### Broker(仲介)
 
-System の中身を外に公開し、外から呼び出せるようにする部品です。HTTP(`http`)、同じマシンの中で速い IPC(`ipc`)、別のマシンへ速い Zenoh(`zenoh`)、QUIC(`qmp`)があります。Zenoh は `juiz broker install zenoh`、QUIC は `juiz broker install qmp`(juiz 0.5.0 から)で後から入れます。→ [ブローカーの選び方](/ja/guides/large-data/)、[ブローカーのプラグイン](/ja/guides/broker-plugin/)
+System の中身を外に公開し、外から呼び出せるようにする部品です。HTTP(`http`)、同じマシンの中で速い IPC(`ipc`)、別のマシンへ速い Zenoh(`zenoh`)、QUIC(`qmp`)があります。Zenoh は `juiz broker install zenoh`、QUIC は `juiz broker install qmp`(juiz 0.5.0 から)で後から入れます。juiz の Topic・Process を ROS 2 の topic・service として出し入れする ROS 2 ブローカー(`ros2`)も `juiz broker install ros2` で入れます。→ [ブローカーの選び方](/ja/guides/large-data/)、[ブローカーのプラグイン](/ja/guides/broker-plugin/)、[ROS 2 ブローカー](/ja/guides/ros2-broker/)
 
 ### 管理画面
 
