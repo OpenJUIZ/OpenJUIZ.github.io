@@ -18,8 +18,8 @@ sidebar:
 `juiz broker` コマンドとブローカーのプラグインの C ABI は、juiz 0.4.0 から使えます。juiz 0.3.7 までの Zenoh ブローカーの入れ方は [Zenoh ブローカー](/ja/guides/zenoh-broker/#juiz-037-までの入れ方) を見てください。
 :::
 
-:::caution[QUIC(`qmp`)は juiz 0.4.0 の次の版から後から入れる形に]
-juiz 0.4.0 までは QUIC ブローカー(`qmp`)が `juiz` に組み込まれています。0.4.0 の次の版からは組み込まなくなるので、使うときは `juiz broker install qmp` で入れてください([OpenJUIZ/juiz_qmp_broker](https://github.com/OpenJUIZ/juiz_qmp_broker)、0.5.0 から)。設定ファイルと `qmp://` の書き方は今までと同じです。
+:::caution[QUIC(`qmp`)は juiz 0.5.0 からは後から入れる形に]
+juiz 0.4.0 までは QUIC ブローカー(`qmp`)が `juiz` に組み込まれていました。0.5.0 からは組み込んでいないので、使うときは `juiz broker install qmp` で入れてください([OpenJUIZ/juiz_qmp_broker](https://github.com/OpenJUIZ/juiz_qmp_broker)、0.5.0 から)。設定ファイルと `qmp://` の書き方は今までと同じです。
 
 - 入れていなければ、[名前](/ja/guides/naming/)で別の機械につなぐときの既定の経路は `http` になります。
 - 設定ファイルの `plugins.broker_factories.qmp_broker` で juiz に付いていたプラグインを読んでいたときは、`juiz broker install qmp` に替えてください(パスを書いて読むなら、ライブラリの名前は `juiz_qmp_broker` です)。
@@ -44,7 +44,7 @@ juiz broker install zenoh
 #    Use it with 'type_name: zenoh' in the conf, or IDs like zenoh://<host>:<port>/…
 ```
 
-`juiz` は、名前から取得先のリポジトリを引く小さな表を持っています。今あるのは `zenoh`(→ [OpenJUIZ/juiz_zenoh_broker](https://github.com/OpenJUIZ/juiz_zenoh_broker))と `qmp`(→ [OpenJUIZ/juiz_qmp_broker](https://github.com/OpenJUIZ/juiz_qmp_broker)、juiz 0.4.0 の次の版から)です。
+`juiz` は、名前から取得先のリポジトリを引く小さな表を持っています。今あるのは `zenoh`(→ [OpenJUIZ/juiz_zenoh_broker](https://github.com/OpenJUIZ/juiz_zenoh_broker))と `qmp`(→ [OpenJUIZ/juiz_qmp_broker](https://github.com/OpenJUIZ/juiz_qmp_broker)、juiz 0.5.0 から)です。
 
 - 版を省くと、そのリポジトリの GitHub Releases を新しい順に見て、**その `juiz` が読める ABI の版** で、その OS・CPU 向けのアーカイブがある最初のリリースを入れます。もっと新しいリリースが別の ABI の版を必要とするときは、飛ばしたことを `note:` で知らせます。
 - `--version <版>` で版を決められます(`0.4.0` でも `v0.4.0` でも)。

@@ -18,8 +18,8 @@ Brokers that you install later are built against the **broker plugin C ABI**. `j
 The `juiz broker` command and the broker plugin C ABI are available from juiz 0.4.0. For installing the Zenoh broker with juiz 0.3.7 and earlier, see [Zenoh broker](/guides/zenoh-broker/#installing-with-juiz-037-and-earlier).
 :::
 
-:::caution[QUIC (`qmp`) is installed later from the version after juiz 0.4.0]
-Up to juiz 0.4.0, the QUIC broker (`qmp`) is built into `juiz`. From the version after 0.4.0 it is no longer built in, so install it with `juiz broker install qmp` when you use it ([OpenJUIZ/juiz_qmp_broker](https://github.com/OpenJUIZ/juiz_qmp_broker), from 0.5.0). The configuration file and `qmp://` IDs are written the same way as before.
+:::caution[QUIC (`qmp`) is installed later from juiz 0.5.0]
+Up to juiz 0.4.0, the QUIC broker (`qmp`) was built into `juiz`. From 0.5.0 it is no longer built in, so install it with `juiz broker install qmp` when you use it ([OpenJUIZ/juiz_qmp_broker](https://github.com/OpenJUIZ/juiz_qmp_broker), from 0.5.0). The configuration file and `qmp://` IDs are written the same way as before.
 
 - Without it, the default route to other machines when you connect by [name](/guides/naming/) is `http`.
 - If you loaded the plugin that came with juiz through `plugins.broker_factories.qmp_broker` in the configuration file, switch to `juiz broker install qmp` (to load it by path, the library is now named `juiz_qmp_broker`).
@@ -44,7 +44,7 @@ juiz broker install zenoh
 #    Use it with 'type_name: zenoh' in the conf, or IDs like zenoh://<host>:<port>/…
 ```
 
-`juiz` keeps a small table from names to the repositories to download from. For now it has `zenoh` (→ [OpenJUIZ/juiz_zenoh_broker](https://github.com/OpenJUIZ/juiz_zenoh_broker)) and `qmp` (→ [OpenJUIZ/juiz_qmp_broker](https://github.com/OpenJUIZ/juiz_qmp_broker), from the version after juiz 0.4.0).
+`juiz` keeps a small table from names to the repositories to download from. For now it has `zenoh` (→ [OpenJUIZ/juiz_zenoh_broker](https://github.com/OpenJUIZ/juiz_zenoh_broker)) and `qmp` (→ [OpenJUIZ/juiz_qmp_broker](https://github.com/OpenJUIZ/juiz_qmp_broker), from juiz 0.5.0).
 
 - Without a version, it looks through the repository's GitHub Releases from the newest and installs the first one that has an archive for **an ABI version this `juiz` can load** and for your OS and CPU. When it skips a newer release that needs another ABI version, it says so in a `note:` line.
 - `--version <version>` picks a version (`0.4.0` and `v0.4.0` both work).

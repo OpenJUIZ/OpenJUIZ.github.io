@@ -529,7 +529,7 @@ There are four brokers: the three above and the QUIC broker. HTTP and IPC are bu
 | Browser, web UI | Yes | No | No | No |
 | Good for | Small values; using a browser or the web UI | Within one machine; large data such as images | Sending fast to other machines | Encrypting the path to other machines |
 
-Until the Zenoh broker arrived, the QUIC broker was the choice for sending images to other machines. Zenoh is faster now, so choose QUIC when you want the path encrypted. From the version after juiz 0.4.0 it is not built into `juiz`, so install it first with `juiz broker install qmp` (→ [Broker plugins](/guides/broker-plugin/)). To use it, write `type_name: qmp` in `brokers` and start IDs with `qmp://`; everything else is the same as above.
+Until the Zenoh broker arrived, the QUIC broker was the choice for sending images to other machines. Zenoh is faster now, so choose QUIC when you want the path encrypted. From juiz 0.5.0 it is not built into `juiz`, so install it first with `juiz broker install qmp` (→ [Broker plugins](/guides/broker-plugin/)). To use it, write `type_name: qmp` in `brokers` and start IDs with `qmp://`; everything else is the same as above.
 
 ```yaml
 "brokers":
