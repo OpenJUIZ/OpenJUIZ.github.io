@@ -1,6 +1,6 @@
 #!/bin/sh
 # チュートリアルの設定ファイルから、juiz_opm で略式図を作る。
-# 要るもの: juiz_opm(0.1.0 以降)、Graphviz の dot、librsvg の rsvg-convert
+# 要るもの: juiz_opm(0.1.1 以降)、Graphviz の dot、librsvg の rsvg-convert
 # 使い方: sh diagrams/tutorial/make.sh   (リポジトリのルートで)
 set -eu
 here=$(dirname "$0")
