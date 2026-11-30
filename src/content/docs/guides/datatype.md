@@ -60,6 +60,7 @@ container motor {
 | Import | `import idl "common.jidl";` / `import schema "x.avsc";` | Use the types of another JIDL file or of a hand-written Avro schema |
 | Record | `record Name { type name [= default]; … }` | A type made of fields. The order of the fields is part of the type |
 | Enum | `enum Name { A, B } [= A];` | Values are symbol strings. `= A` is the enum's default (used when an unknown symbol arrives) |
+| Union | `union Name { null, A, B };` | Names a [record union](#record-unions) (from 0.7.0). The name is only used as the type name in generated code |
 | Process | `process return_type name(type arg [= default], …);` | A Process signature. Use `void` when there is no return value |
 | Container | `container type_name { container_process … ; }` | Signatures of the ContainerProcesses of that Container. The Container's own state is not typed |
 
@@ -80,13 +81,41 @@ container motor {
 | `bytes` | Byte string |
 | `array<T>` | Array |
 | `map<T>` | Dictionary (string keys) |
-| `T?` (`union { null, T }`) | Optional. A union can only pair `null` with one type |
+| `T?` (`union { null, T }`) | Optional |
+| `union { A, B }` / `union { null, A, B }` | [Record union](#record-unions): two or more named records, and optionally `null` (from 0.7.0) |
 | Record or enum name | A type declared with `record` / `enum` |
 | `any` | Any value (the same as today's untyped dictionaries). Use it to leave "anything goes here" inside a type |
 | `image` | An image. Only allowed as an argument or return type itself (not as a field or element) |
 | `null` / `void` | No value. Only allowed as a return type |
 
-Avro's `fixed`, general unions, and logical types (time, decimal, and so on) are not supported.
+Avro's `fixed`, unions of anything other than records (such as `union { int, string }`), and logical types (time, decimal, and so on) are not supported.
+
+### Record unions
+
+:::note[juiz 0.7.0 or later]
+Record unions are available in juiz 0.7.0 or later.
+:::
+
+A record union represents a result that comes in two or more kinds. Use it as a Process return value, and route each kind to a different destination with [connection `case`](/guides/conditional-dataflow/#connection-case).
+
+```text
+namespace examples.navigation;
+
+record Relocalize { examples.geometry.Pose2D hint; }
+record Hold { string reason = ""; }
+
+/** What to do next. null means "do nothing" */
+union Action { null, Relocalize, Hold };
+
+process Action decide(double distance);
+```
+
+- A record union holds **two or more named records**, and optionally one `null`. Enums, primitive types, arrays, `any` and nested unions are not allowed. The full names of the records must all differ.
+- A union with `null` is optional, like `T?`. A `null` return value is [no value](/guides/conditional-dataflow/#no-value-null-from-a-t-return). Writing `Action?` adds `null` at the front of the union.
+- The name of a named declaration `union Action { … };` is only used as the type name in generated code (Avro unions have no name, so it is in neither the schema nor the fingerprint). If you write `union { Relocalize, Hold }` inline without a name, the generator names it after its place (`<Process name>Result` for a return value, `<Process name><argument name>` for an argument, `<record name><field name>` for a field).
+- The order of the branches is part of the fingerprint (the compatibility check ignores the order). A default value must be of the first branch's type (put `null` first to use `null` as the default).
+- Record unions cannot be exported to ROS 2 (it is an error).
+
 
 ### Default values
 
@@ -153,6 +182,7 @@ Typed values are represented as the following dictionaries on the wire. The CLI,
 | `bytes` | A base64 string |
 | `array<T>` / `map<T>` | A JSON array / object |
 | `T?` | `null`, or the value of T **as is** (not wrapped as `{"T": value}` like in Avro's JSON encoding) |
+| Record union | `null` (the null branch), or **an object with exactly one key, the full name** `{"examples.navigation.Hold": {"reason": "busy"}}` (the same as Avro's JSON encoding) |
 | Record | An object keyed by field name |
 | Enum | The symbol string |
 | `image` | Not in the dictionary; passed as an image, as before |
@@ -162,6 +192,7 @@ Rules for reading (when the receiving side reads a dictionary with its type):
 - A field missing from the dictionary takes the field's default. If there is no default, it is an error.
 - Keys that are not in the type are ignored (so that an old type can read values of a newer type).
 - An unknown enum symbol becomes the enum's default. If there is no default, it is an error.
+- For a record union, the key must be the full name of a branch record (or one of its `@aliases`); otherwise it is an error. The branch is never guessed from an unwrapped object. Written values always use the full name as the key.
 
 ## Type identifiers and fingerprints
 
@@ -215,10 +246,15 @@ Examples for each language are `types/geometry.jidl` and the `pose_move` that us
 | `array<T>` | `Vec<T>` | `list[T]` | `std::vector<T>` | `[T]` | `[]const T` | `T[]` |
 | `map<T>` | `HashMap<String, T>` | `dict[str, T]` | `std::map<std::string, T>` | `Map Text T` | `juiz.Map(T)` | `Record<string, T>` |
 | `T?` | `Option<T>` | `T \| None` | `std::optional<T>` | `Maybe T` | `?T` | `T \| null` |
+| `union Action { A, B }` | `enum Action { A(A), B(B) }` | `Action = A \| B` | `std::variant<A, B>` | `data Action = ActionA A \| ActionB B` | `union(enum) { a: A, b: B }` | `{ "<full name of A>": A } \| …` |
+| `union { null, A, B }` | `Option<Action>` | `Action \| None` | `std::optional<Action>` | `Maybe Action` | `?Action` | `… \| null` |
 | Record | struct | dataclass | struct | record | struct | interface |
 | Enum | enum | `enum.Enum` | `enum class` | sum type | enum (symbols in lower snake_case) | string literal union |
 | `any` | `Value` | `Any` | `juiz::Value` | `Value` | `juiz.Value` | `unknown` |
 | `image` | `DynamicImage` | `PIL.Image.Image` | (not yet) | (not yet) | `juiz.Image` | (not supported) |
+
+- On the wire, record union values are dictionaries wrapped with the full name in every language. Python arguments receive the branch record (such as `Relocalize`), and a Python function can return a branch record as is.
+- C++ and Zig cannot take a union with `null` as an argument (it works as a return value).
 
 ### Import search paths and types from other packages
 
@@ -284,6 +320,8 @@ The rules follow Avro's schema resolution, changed only where they do not hold f
 - Records are compatible when the full names are the same (or the writer's name is in the reader's `@aliases`), and each reader field either has a writer field of the same name (or alias) with a compatible type, or has a default. Fields only in the writer are ignored.
 - Enums are compatible when the full names are the same (or aliased), and either every writer symbol is in the reader or the reader has an enum default.
 - Records and enums with different full names are incompatible even if their content is the same. When you rename a type, list the old name in `@aliases`.
+- Two record unions are compatible if each writer branch is compatible with the reader branch of the same full name (or alias); the order does not matter. The writer's `null` branch is compatible only if the reader contains `null`. On push, pull and apply connections the writer's `null` branch is not counted, because no value is never sent.
+- A record union and a record or `T?` are **incompatible** in both directions (one is wrapped in the dictionary and the other is not). To receive a branch record of a union, add [`case`](/guides/conditional-dataflow/#connection-case) to the connection.
 
 ### Guidelines for changing types
 
