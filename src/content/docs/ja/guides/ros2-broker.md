@@ -16,6 +16,8 @@ DDS には純 Rust の [rustorb-dds](https://github.com/rustorb/rustorb-dds) を
 
 :::caution[juiz 0.6.0 から]
 ROS 2 ブローカー(juiz_ros2_broker 0.1.0)は、juiz 0.6.0 から使えます。0.5.0 の `juiz` でも `juiz broker install ros2` で入れられますが、Topic の出し入れだけで、画像・独自型の書き出し(`juiz idl export-ros2`)・型記述サービス・service は使えません。
+
+Python の Process の戻り値が `-> str`・`-> int` などの基本型のとき、その Topic に型が付くのは juiz 0.6.1 からです。0.6.0 ではその Topic は型なしになり、ROS 2 に出ません(下の「まず動かす」の Python の talker もそうです)。`pip install "juiz-cli>=0.6.1"` を使ってください。
 :::
 
 ## 対応する ROS 2
@@ -503,6 +505,16 @@ subsystems:
 - **暗号化もアクセス制御もしません**(DDS Security は使いません)。信頼できるネットワークの中で使ってください。
 - 出した service は `ros2 service list` に出ますが、`ros2 node info` のノードの service には並びません。
 - `/tf` と [Transformations](/ja/guides/transformations/) のつなぎ、ROS 2 側を rmw_zenoh にした網との接続は、まだありません。
+
+## サンプル
+
+[OpenJUIZ/juiz_ros2_broker の examples/](https://github.com/OpenJUIZ/juiz_ros2_broker/tree/main/examples) に、pip の `juiz-cli` と Python の Process だけで動くサンプルがあります。
+
+- **talker_listener**: juiz の talker と ROS 2 の demo の listener、ROS 2 の demo の talker と juiz の listener
+- **turtlesim**: [teleop_twist](https://github.com/OpenJUIZ/teleop_twist) の画面(キーボード・ゲームパッド)で ROS 2 の turtlesim の亀を動かす。`Twist2D` を Python の Process で `Twist` に変えてから出す
+- **custom_types**: juiz の独自型を `juiz idl export-ros2` で作ったパッケージで rclpy から読む、ROS 2 の独自型を `juiz idl import-ros2` で作った型で juiz の Process から読む
+
+どれも CI で ROS 2 Jazzy と動かして確かめています。
 
 ## 詳しい仕様
 

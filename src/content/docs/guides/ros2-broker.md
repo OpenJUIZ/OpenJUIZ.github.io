@@ -16,6 +16,8 @@ DDS is provided by [rustorb-dds](https://github.com/rustorb/rustorb-dds), writte
 
 :::caution[From juiz 0.6.0]
 The ROS 2 broker (juiz_ros2_broker 0.1.0) is available from juiz 0.6.0. You can install it with `juiz broker install ros2` on juiz 0.5.0, but only Topics work there; images, exporting your own types (`juiz idl export-ros2`), the type description service, and services do not.
+
+When a Python Process returns a basic type such as `-> str` or `-> int`, its Topic gets a type from juiz 0.6.1. On 0.6.0 that Topic is untyped and is not published to ROS 2 (this includes the Python talker in "A first try" below). Use `pip install "juiz-cli>=0.6.1"`.
 :::
 
 ## Supported ROS 2 distributions
@@ -503,6 +505,16 @@ Keys of a `brokers` entry. `ros2:` is only read in server (`brokers`) entries.
 - **There is no encryption or access control** (DDS Security is not used). Use it inside a trusted network.
 - Offered services appear in `ros2 service list` but not among the node's services in `ros2 node info`.
 - Linking `/tf` with [Transformations](/guides/transformations/), and networks where ROS 2 uses rmw_zenoh, are not supported yet.
+
+## Examples
+
+[examples/ in OpenJUIZ/juiz_ros2_broker](https://github.com/OpenJUIZ/juiz_ros2_broker/tree/main/examples) has examples that run with only the pip `juiz-cli` and Python Processes.
+
+- **talker_listener**: a juiz talker with the ROS 2 demo listener, and the ROS 2 demo talker with a juiz listener
+- **turtlesim**: drive the ROS 2 turtlesim turtle from the [teleop_twist](https://github.com/OpenJUIZ/teleop_twist) page (keyboard or gamepad). A Python Process turns `Twist2D` into `Twist` before it is published
+- **custom_types**: read a juiz type of your own from rclpy with the package made by `juiz idl export-ros2`, and read a ROS 2 type of your own from a juiz Process with the type made by `juiz idl import-ros2`
+
+CI runs all of them against ROS 2 Jazzy.
 
 ## Detailed specification
 
