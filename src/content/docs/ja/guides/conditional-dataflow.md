@@ -1,6 +1,6 @@
 ---
 title: 条件付きデータフロー
-description: 条件が成り立った周期だけ下流の Process を動かす仕組み(apply 接続・戻り値 T? の値なし・run_on updated)と、走った距離ごとに自己位置を直す例を説明します。
+description: 条件が成り立った周期だけ下流の Process を動かす仕組み(apply 接続・戻り値 T? の値なし・run_on updated・接続の case)と、走った距離ごとに自己位置を直す例、結果の種類で流し先を分ける例を説明します。
 sidebar:
   order: 6.5
 ---
@@ -9,16 +9,17 @@ sidebar:
 たとえば、走った距離を積算して、1 m 走るたびに衛星測位やカメラで自己位置を直す、という構成です。
 
 :::note[juiz 0.6.0 から使えます]
-apply 接続・値なし・`run_on: updated` は juiz 0.6.0 から使えます。つなぐ System はすべて 0.6.0 以降にしてください([古い juiz とつなぐとき](#古い-juiz-とつなぐとき))。
+apply 接続・値なし・`run_on: updated` は juiz 0.6.0 から、接続の `case` は juiz 0.7.0 から使えます。つなぐ System はすべてその版以降にしてください([古い juiz とつなぐとき](#古い-juiz-とつなぐとき))。
 :::
 
-Process の中から別の Process を呼ぶ口は作りません。Process は「何をすべきか」を戻り値で表し、下流を動かすのは juiz の側(接続)です。使う仕組みは 3 つです。
+Process の中から別の Process を呼ぶ口は作りません。Process は「何をすべきか」を戻り値で表し、下流を動かすのは juiz の側(接続)です。使う仕組みは 4 つです。
 
 | 仕組み | 内容 |
 | --- | --- |
 | [apply 接続](#apply-接続) | 上流の出力を下流の引数に入れるだけで、下流は実行しない |
 | [値なし(戻り値 `T?` の null)](#値なし戻り値-t-の-null) | 戻り値を `T?` と宣言した Process が null を返すと、下流へ送らない |
 | [`run_on: updated`](#run_on-updated) | 新しい値が届いた周期だけ、EC の周期で本体を動かす |
+| [接続の `case`](#接続の-case) | 戻り値がレコードの union の Process から、結果の種類(枝)ごとに流し先を分ける(0.7.0 から) |
 
 どれも使わなければ、今までの設定ファイルと Process はそのまま同じに動きます。
 
@@ -173,6 +174,99 @@ processes:
 
 `run_on` は EC の bind ではなく Process に書きます。1 つの EC に複数の Process が載るうえ、「値が来たときだけ意味がある」のは Process の性質だからです。
 
+## 接続の `case`
+
+:::note[juiz 0.7.0 から使えます]
+レコードの union と接続の `case` は juiz 0.7.0 から使えます。
+:::
+
+値なしは「出すか出さないか」の 2 択です。「自己位置を直す」「止まって待つ」「何もしない」のように、結果を 2 つ以上の種類に分けたいときは、戻り値を**レコードの union**([データ型](/ja/guides/datatype/#レコードの-union))にして、接続に `case` を付けます。
+
+```text
+record Relocalize { examples.geometry.Pose2D hint; }
+record Hold { string reason = ""; }
+union Action { null, Relocalize, Hold };   // null は「何もしない」(値なし)
+
+patrol0 -> Action?
+  --push, case: examples.navigation.Relocalize--> relocalize0 の引数 hint  (Relocalize のときだけ動く)
+  --push, case: examples.navigation.Hold      --> hold0 の引数 hold        (Hold のときだけ動く)
+```
+
+Process は**どの種類の結果か**を値で返すだけで、どこを動かすかは接続が決めます。1 つの出口から `case` の違う接続を並べると、パターンマッチになります。
+
+### 例: 結果の種類で流し先を分ける
+
+サンプルリポジトリの `navigation_action.conf`([Rust](https://github.com/OpenJUIZ/juiz_examples_rust)・[Python](https://github.com/OpenJUIZ/juiz_examples_python))は、巡回するロボットが 10 Hz で「次にすること」を返す例です。1 m 走るごとに `Relocalize`、模擬的な障害物が前にいる周期は `Hold`、ほかの周期は null を返します。
+
+```yaml
+connections:
+  - connection_type: Push
+    source: { name: patrol0, type_name: patrol_step, container_name: robot0 }
+    destination: { name: relocalize0, type_name: relocalize_action }
+    arg_name: hint
+    case: examples.navigation.Relocalize
+  - connection_type: Push
+    source: { name: patrol0, type_name: patrol_step, container_name: robot0 }
+    destination: { name: hold0, type_name: hold_action }
+    arg_name: hold
+    case: examples.navigation.Hold
+```
+
+Rust では、JIDL の `union Action` から `enum Action { Relocalize(Relocalize), Hold(Hold) }` が作られます。null を含むので、戻り値は `Option<Action>` です。
+
+```rust
+fn patrol_step(container: &mut ContainerImpl<Patrol>, twist: Twist2D, dt: f64, interval: f64)
+    -> JuizResult<Option<Action>> {
+    // …
+    if blocked {
+        return Ok(Some(Action::Hold(Hold { reason: "obstacle ahead".to_owned() })));
+    }
+    if container.distance < interval {
+        return Ok(None);                       // 何もしない: どちらの接続にも送られない
+    }
+    Ok(Some(Action::Relocalize(Relocalize { hint: container.pose.clone() })))
+}
+
+// case の先の引数は union ではなく、包みを外した中身のレコード
+fn relocalize_action(hint: Relocalize) -> JuizResult<String> { /* … */ }
+fn hold_action(hold: Hold) -> JuizResult<String> { /* … */ }
+```
+
+Python では `Action = Relocalize | Hold` が作られ、戻り値を `Action | None` と注釈して `Relocalize(...)`・`Hold(...)`・`None` を返します。
+
+```text
+patrol: relocalize at (0.98, 0.19)
+relocalize_action: hint (0.98, 0.19)
+patrol: blocked at step 30
+hold_action: obstacle ahead (step 30)
+```
+
+### 枝が合うかどうか
+
+| 上流の結果 | その接続での扱い |
+| --- | --- |
+| `case` と同じ枝 | 包みを外した中身(レコード)を流す |
+| ほかの枝 | その接続にとって値なし |
+| null(何もしない)、短絡 | 値なし(今までどおり) |
+
+- 値なしの扱いは[値なし](#値なし戻り値-t-の-null)と同じです。push は送らず下流を実行しない、apply は送らない、pull は下流を短絡します。受け手の引数が `U?` なら null が届きます。
+- 合わないかどうかは接続ごとの判定です。上流の結果そのものは値なしにならず、ほかの `case` の接続には届きます。
+- 枝は完全名(`examples.navigation.Hold`)で比べます。名前空間を除いた名前や別名では書けません。
+- `case` のない接続は今までどおり、union の値を包んだまま(`{"examples.navigation.Hold": {"reason": "…"}}`)送ります。受け手の引数がレコードの union・`any`・型なしなら届き、レコードならつなげません。
+
+### 書き方
+
+| 場所 | 書き方 |
+| --- | --- |
+| 設定ファイル | `connections` の 1 件に `case: examples.navigation.Hold` |
+| CLI | `juiz connection create … --case examples.navigation.Hold` |
+| 管理画面 | 接続のメニューで、上流の戻り値がレコードの union なら送る結果の種類(「すべて」か枝の名前)を選ぶ。線のラベルに `case: Hold` と出る |
+
+- 接続を作るとき、上流の戻り値が型なし・レコードの union でない・`case` の枝がない、のどれかならエラー(`ConnectionCaseError`)になります。
+- 型の検査は、`case` の枝のレコードと受け手の引数で行います。
+- 同じ上流・下流・引数の組に、`case` だけ違う接続を 2 本は作れません(接続の識別子に `case` は入りません)。
+- Topic の publish・subscribe には `case` を付けません。Composite の外側の接続には付けられます。
+
 ## 古い juiz とつなぐとき
 
 apply・値なし・`run_on` を使う System と、別の System をブローカー越しにつなぐときは、どちらも **juiz 0.6.0 以降**にしてください。
@@ -181,6 +275,8 @@ apply・値なし・`run_on` を使う System と、別の System をブロー�
 | --- | --- |
 | 送り手が 0.6.0 以降、受け手が古い | apply は動きます(受け手の `p_apply` を呼びます)。ただし System をまたいで apply の輪を作ると止まることがあります |
 | 送り手が古い | 古い送り手は apply を知らず、何も送りません |
+
+`case` を使う System は、つなぐ System も **juiz 0.7.0 以降**にしてください。枝を選ぶのは送り手(push・apply)と pull の受け手なので、新しいブローカー API はありません。ただし 0.7.0 より古い juiz は `case` を知らずに読み飛ばし、枝を選ばずに全部送ります(受け手がレコードなら、包んだ値が届いて型のエラーになります)。
 
 古い版は直せないので、これ以上の手当てはしません。
 

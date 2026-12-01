@@ -60,6 +60,7 @@ container motor {
 | 取り込み | `import idl "common.jidl";` / `import schema "x.avsc";` | ほかの JIDL や、手で書いた Avro のスキーマの型を使う |
 | レコード | `record Name { 型 名前 [= 既定値]; … }` | フィールドを並べた型。フィールドの順番も型の一部 |
 | 列挙 | `enum Name { A, B } [= A];` | 値は記号の文字列。`= A` は列挙の既定値(知らない記号が来たときに使う) |
+| union | `union Name { null, A, B };` | [レコードの union](#レコードの-union) に名前を付ける(0.7.0 から)。名前は生成コードの型名にだけ使う |
 | Process | `process 戻り値の型 名前(型 引数 [= 既定値], …);` | Process のシグネチャ。戻り値がなければ `void` |
 | Container | `container 型名 { container_process … ; }` | その Container の ContainerProcess のシグネチャ。Container 自体の状態は型付けしない |
 
@@ -80,13 +81,41 @@ container motor {
 | `bytes` | バイト列 |
 | `array<T>` | 配列 |
 | `map<T>` | 辞書(鍵は文字列) |
-| `T?`(`union { null, T }`) | 省略可能。union は `null` と 1 つの型の組だけ書ける |
+| `T?`(`union { null, T }`) | 省略可能 |
+| `union { A, B }` / `union { null, A, B }` | [レコードの union](#レコードの-union)。名前付きレコード 2 つ以上と、任意で `null`(0.7.0 から) |
 | レコード名・列挙名 | `record` / `enum` で宣言した型 |
 | `any` | 何でも入る値(今の型なしの辞書と同じ)。型の中に「ここは自由」を残すときに使う |
 | `image` | 画像。引数か戻り値の型そのものにだけ使える(フィールドや配列の要素にはできない) |
 | `null` / `void` | 値がないこと。戻り値にだけ使える |
 
-Avro の `fixed`、一般の union、logical type(時刻・decimal など)は使えません。
+Avro の `fixed`、レコード以外を入れた union(`union { int, string }` など)、logical type(時刻・decimal など)は使えません。
+
+### レコードの union
+
+:::note[juiz 0.7.0 以降]
+レコードの union は、0.7.0 以降の juiz で使えます。
+:::
+
+「どの種類の結果か」を 2 つ以上に分けて表す型です。Process の戻り値にして、[接続の `case`](/ja/guides/conditional-dataflow/#接続の-case) で種類ごとに流し先を分けるのに使います。
+
+```text
+namespace examples.navigation;
+
+record Relocalize { examples.geometry.Pose2D hint; }
+record Hold { string reason = ""; }
+
+/** 次にすること。null は「何もしない」 */
+union Action { null, Relocalize, Hold };
+
+process Action decide(double distance);
+```
+
+- 入れられるのは**名前付きレコード 2 つ以上**と、任意で `null` 1 つです。列挙・基本型・配列・`any`・入れ子の union は入れられません。レコードの完全名はすべて違わなければなりません。
+- `null` を含む union は `T?` と同じく省略可能です。戻り値の `null` は[値なし](/ja/guides/conditional-dataflow/#値なし戻り値-t-の-null)になります。`Action?` と書くと、`null` を先頭に足した union になります。
+- 名前付きの宣言 `union Action { … };` の名前は、生成コードの型名にだけ使います(Avro の union は名前を持たないので、スキーマにも指紋にも入りません)。式の中に `union { Relocalize, Hold }` と名前を付けずに書くと、生成器が場所から名前を付けます(Process の戻り値は `<Process 名>Result`、引数は `<Process 名><引数名>`、フィールドは `<レコード名><フィールド名>`)。
+- 枝の並びは指紋に入ります(互換性の判定では並びを問いません)。既定値は最初の枝の型で書きます(`null` を既定値にするなら `null` を最初に書きます)。
+- ROS 2 には書き出せません(エラーになります)。
+
 
 ### 既定値
 
@@ -153,6 +182,7 @@ record Sample {
 | `bytes` | base64 の文字列 |
 | `array<T>` / `map<T>` | JSON の配列 / オブジェクト |
 | `T?` | `null` か、T の値を**そのまま**(Avro の JSON 形式のように `{"T": 値}` で包まない) |
+| レコードの union | `null`(null の枝)か、**完全名を鍵にした鍵 1 つのオブジェクト** `{"examples.navigation.Hold": {"reason": "busy"}}`(Avro の JSON 形式と同じ) |
 | レコード | フィールド名をキーにしたオブジェクト |
 | 列挙 | 記号の文字列 |
 | `image` | 辞書には入らず、今までどおり画像として渡す |
@@ -162,6 +192,7 @@ record Sample {
 - 辞書にないフィールドは、そのフィールドの既定値になります。既定値もなければエラーです。
 - 型にないキーは無視します(新しい型の値を古い型で読めるように)。
 - 列挙の知らない記号は、列挙の既定値になります。既定値がなければエラーです。
+- レコードの union は、鍵が枝のレコードの完全名(か、その `@aliases`)でなければエラーです。包んでいないオブジェクトから枝を推し量ることはしません。書くときの鍵はいつも完全名です。
 
 ## 型の識別子と指紋
 
@@ -215,10 +246,15 @@ juiz idl [-o 出力先] [-g 出力の種類,…] [--check] 入力.jidl|入力.av
 | `array<T>` | `Vec<T>` | `list[T]` | `std::vector<T>` | `[T]` | `[]const T` | `T[]` |
 | `map<T>` | `HashMap<String, T>` | `dict[str, T]` | `std::map<std::string, T>` | `Map Text T` | `juiz.Map(T)` | `Record<string, T>` |
 | `T?` | `Option<T>` | `T \| None` | `std::optional<T>` | `Maybe T` | `?T` | `T \| null` |
+| `union Action { A, B }` | `enum Action { A(A), B(B) }` | `Action = A \| B` | `std::variant<A, B>` | `data Action = ActionA A \| ActionB B` | `union(enum) { a: A, b: B }` | `{ "<A の完全名>": A } \| …` |
+| `union { null, A, B }` | `Option<Action>` | `Action \| None` | `std::optional<Action>` | `Maybe Action` | `?Action` | `… \| null` |
 | レコード | struct | dataclass | struct | record | struct | interface |
 | 列挙 | enum | `enum.Enum` | `enum class` | 直和型 | enum(記号は snake_case の小文字) | 文字列リテラルの union |
 | `any` | `Value` | `Any` | `juiz::Value` | `Value` | `juiz.Value` | `unknown` |
 | `image` | `DynamicImage` | `PIL.Image.Image` | (未対応) | (未対応) | `juiz.Image` | (未対応) |
+
+- レコードの union の値は、通信ではどの言語も完全名で包んだ辞書になります。Python の引数には枝のレコード(`Relocalize` など)が渡り、戻り値も枝のレコードをそのまま返せます。
+- C++・Zig は、`null` を含む union を引数にできません(戻り値にはできます)。
 
 ### import の探し先とほかのパッケージの型
 
@@ -284,6 +320,8 @@ option:
 - レコードは、完全名が同じか reader の `@aliases` に writer の名前があり、reader の各フィールドが「writer に同じ名前(か別名)のフィールドがあって型が互換」か「既定値がある」なら互換です。writer にだけあるフィールドは無視します。
 - 列挙は、完全名が同じか別名にあり、writer の記号がすべて reader にあるか、reader に列挙の既定値があれば互換です。
 - 完全名の違うレコード・列挙は、中身が同じでも互換でありません。名前を変えたときは `@aliases` で古い名前を書きます。
+- レコードの union どうしは、writer の各枝が reader の同じ完全名(か別名)の枝と互換なら互換です(並びは問いません)。writer の `null` の枝は、reader が `null` を含むときだけ互換です。ただし push・pull・apply の接続では、値なしは送られないので writer の `null` の枝を数えません。
+- レコードの union とレコード・`T?` は、どちら向きも**互換でありません**(辞書で包むかどうかが違うため)。union の枝のレコードを受けたいときは、接続に [`case`](/ja/guides/conditional-dataflow/#接続の-case) を付けます。
 
 ### 型を変えるときの目安
 
