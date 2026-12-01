@@ -16,6 +16,7 @@ inc_twice(arg1) = increment_process(increment_process(arg1))
 Definitions in the configuration file (`composites:` / `composite_containers:`) and the display in the CLI and web UI are available from juiz 0.0.22.
 Defining Composites in a running juiz ([Defining at run time](#defining-at-run-time)) and [lazy evaluation](/guides/lazy-evaluation/), which skips conversion within a process, are available from 0.0.23.
 Type checks when a Composite is defined ([Type checks](#type-checks)) were added in 0.0.25.
+[match](#match-choose-a-child-by-the-kind-of-result), which chooses a child by the kind of result, is available from 0.8.0.
 :::
 
 ## The idea
@@ -197,7 +198,108 @@ Each entry of `composite_containers:` has these keys.
 - Within the same juiz process, **children in different languages can be mixed** (the profile's `language` becomes `mixed`).
 - A Composite **defined earlier** in `composites:` can be a child. Later definitions and the Composite itself cannot.
 - A Composite with slots cannot be a child for now.
-- Only trees are allowed. Feeding the result of one sub-expression to several arguments (a DAG) is not supported.
+- Only trees are allowed. Feeding the result of one sub-expression to several arguments (a DAG) is not supported. The exception is `ref` in a [match](#match-choose-a-child-by-the-kind-of-result), which passes the value of `on` to any number of places inside a branch.
+
+## match: choose a child by the kind of result
+
+:::note[Available from juiz 0.8.0]
+The match node and `ref` are available from juiz 0.8.0 ([With older juiz](#with-older-juiz)).
+:::
+
+Inside the expression tree, you can **choose which child to call next** by the kind of a child's result (the branch of a record union, see [Data types](/guides/datatype/#record-unions)). It is the Composite version of [connection `case`](/guides/conditional-dataflow/#connection-case): use it when you want to pick the branch and call the child within a single call.
+
+### Example: call a different child for each kind of next action
+
+`navigation_match.conf` in the example repositories ([Rust](https://github.com/OpenJUIZ/juiz_examples_rust), [Python](https://github.com/OpenJUIZ/juiz_examples_python)) turns the connection `case` of `navigation_action.conf` into one Composite. `patrol_step` returns `Relocalize` every meter, `Hold` in cycles where an obstacle is ahead, and null otherwise.
+
+```text
+patrol_dispatch(cc{robot}, twist, dt, interval) -> string?
+  match on patrol_step(cc.robot)          -> Action? (= union { null, Relocalize, Hold })
+    case Relocalize as r: relocalize_action(hint = r)
+    case Hold as h:       hold_action(hold = h)
+```
+
+```yaml
+composites:
+  - type_name: patrol_dispatch
+    containers:
+      robot: patrol
+    body:
+      match:
+        on: { process: patrol_step, container: robot }   # the expression whose branch is checked (a child returning a record union)
+        cases:
+          - case: examples.navigation.Relocalize
+            as: r                                         # name the unwrapped content
+            then:
+              process: relocalize_action
+              args:
+                hint: { ref: r }                          # pass that content as an argument
+          - case: examples.navigation.Hold
+            as: h
+            then:
+              process: hold_action
+              args:
+                hold: { ref: h }
+        # no case for null → the result in that cycle is null
+containers:
+  - { type_name: patrol, name: robot0 }
+composite_containers:
+  - name: patrol_cc0
+    slots:
+      robot: robot0
+    processes:
+      - { type_name: patrol_dispatch, name: dispatch0 }
+ecs:
+  - name: patrol_ec
+    type_name: TimerEC
+    rate: 10.0
+    bind:
+      - { name: dispatch0, type_name: patrol_dispatch, container_name: patrol_cc0 }
+    auto_start: true
+```
+
+- Every EC cycle calls `patrol_step` once, then only `relocalize_action` for `Relocalize` or only `hold_action` for `Hold`. Children on branches that were not chosen are not called.
+- For a branch with no case (null here), the Composite's result is null. The result type becomes `string?`, and seen from a connection outside, it is [no value](/guides/conditional-dataflow/#no-value-null-from-a-t-return).
+- Exposed arguments are collected from every branch with the usual rules (here `twist`, `dt` and `interval` of `patrol_step`).
+
+### How to write it
+
+`match` can be written as the root of `body`, as the value in a node's `args`, and inside `then` / `default` (nested).
+
+| Key | Required | Meaning |
+| --- | --- | --- |
+| `on` | Yes | The child expression whose branch is checked (`{ process: ..., container: ..., args: ... }`). Its result type must be a record union |
+| `cases` | Yes | An array of one or more cases, displayed in the order written |
+| `default` | No | The expression for a branch no `case` matches (including null) |
+
+Each element of `cases`:
+
+| Key | Required | Meaning |
+| --- | --- | --- |
+| `case` | Yes | The branch: a record's full name, or `null` (only when `on` is an optional union) |
+| `as` | No | A name for the unwrapped content (the record). Not allowed with `case: null` |
+| `then` | Yes | The expression for this branch: a child expression (`process`), a nested `match`, `{ const: <value> }` or `{ ref: <name> }` (not `expose`) |
+
+- `{ ref: <name> }` can be used only under the `then` of that `case`. `on` is evaluated once, and every `ref` gets the same value. A `ref` is not an exposed argument.
+- There is no way to take a single field (`r.hint`). Put a Process that extracts it as a child.
+
+### Result type
+
+- The types of the `then` expressions (a child's return value, the record of a `ref`, the result of a nested match) must be the same among the typed ones, or the definition fails (`CompositeManifestInvalidError`). Merely compatible types are not merged.
+- If a branch has no case, a `then` is `const: null`, or a `then` returns `T?`, the result is `T?`. If every branch has a case or there is a `default`, it stays `T`.
+- It is also a definition error when the result of `on` is untyped or not a record union, a `case` is not a branch of the union, the same branch appears twice, or there is a `default` although every branch has a case.
+- When the root is a match, the Composite's return type is this result type.
+
+### Evaluation and errors
+
+- `on` is evaluated to decide the branch, and only the chosen `then` is evaluated.
+- If the value of `on` is not a wrapped union value (`{"<full name>": {...}}`), the call fails (`CompositeNodeError`). Unlike connection `case`, the error is returned to the caller.
+- The no-value rules are not used inside a Composite. A child returning null is treated as the null branch.
+- With `P` as the position of the match, positions are written `P.on`, `P[<full name>]` (`P[null]`) and `P[default]` (for example `body[examples.navigation.Relocalize].hint`). With `trace: true` the chosen branch is logged too.
+
+### With older juiz
+
+CLIs, web UIs and pyjuiz older than 0.8.0 cannot display the expression tree of a Composite that contains a match (they cannot read `composition` in the profile). Calls and connections to the Composite work from older juiz as before (the exposed arguments and the return type keep the usual form). Use 0.8.0 or later for the System that defines the match and for the CLI and web UI that display its tree.
 
 ## Memo and trace
 
@@ -223,6 +325,20 @@ INFO ... Composite(inc_twice) body (increment_process) -> 5
   ```
 
   A child expression is `<argument>: <child type>`, a constant is `<argument> = <value>`, an exposed argument is `<argument> = $<exposed name>`, and a stage that uses a slot gets `[<slot>: <Container type>]`.
+- A match prints `on:`, `case <name without namespace> as <name>:` and `default:` lines under a `match` line, and a `ref` is printed as `<argument> = &<name>` (from 0.8.0).
+
+  ```text
+      match
+      ├─ on: patrol_step [robot: patrol]
+      │  ├─ dt = $dt
+      │  ├─ interval = $interval
+      │  └─ twist = $twist
+      ├─ case Relocalize as r: relocalize_action
+      │  └─ hint = &r
+      └─ case Hold as h: hold_action
+         └─ hold = &h
+  ```
+
 - In the [web UI](/guides/web-ui/), the "Composition" field of the properties panel shows the expression tree, and the "Slot" field of a CompositeContainer shows its slots and their targets.
 - The profile includes `composition` (the normalized expression tree), and a CompositeContainer's profile includes `slots`.
 
@@ -278,7 +394,7 @@ Create a CompositeContainer with `system.create_composite_container({...})` (it 
 | Intermediate results | Not visible (can be logged with `trace`) | Visible as each stage's output, readable by others |
 | Rewiring | Redefine | Any time while running |
 | Scope | Within one juiz process | Across brokers, processes and languages |
-| Branching | Trees only | One output can feed any number of inputs (and Topics) |
+| Branching | Trees only. A match chooses the next child by the kind of result | One output can feed any number of inputs (and Topics). `case` chooses the destination by the kind of result |
 | Partial memo | No (every stage is recomputed) | Unchanged stages hit their memo |
 | Reuse | Instantiate the type as often as you like | Each configuration file is its own setup |
 
@@ -305,7 +421,7 @@ To avoid converting values between Python stages, see [lazy evaluation](/guides/
 
 | Language | Repository | Configuration files |
 |---|---|---|
-| Rust | [juiz_examples_rust](https://github.com/OpenJUIZ/juiz_examples_rust) | `composite.conf` (no Containers, nesting, `expose`, `trace`), `control_loop.conf` (control loop), `opencv_capture_oneshot_composite.conf` (capture with a camera and save) |
-| Python | [juiz_examples_python](https://github.com/OpenJUIZ/juiz_examples_python) | `image_pipeline.conf` (four image processing stages built both as a Composite and with connections, with timing) |
+| Rust | [juiz_examples_rust](https://github.com/OpenJUIZ/juiz_examples_rust) | `composite.conf` (no Containers, nesting, `expose`, `trace`), `control_loop.conf` (control loop), `opencv_capture_oneshot_composite.conf` (capture with a camera and save), `navigation_match.conf` (match) |
+| Python | [juiz_examples_python](https://github.com/OpenJUIZ/juiz_examples_python) | `image_pipeline.conf` (four image processing stages built both as a Composite and with connections, with timing), `navigation_match.conf` (match) |
 
 The detailed rules are in [docs/spec/composition.md](https://github.com/OpenJUIZ/juiz/blob/main/docs/spec/composition.md) in the juiz repository (in Japanese).

@@ -21,6 +21,8 @@ Process の中から別の Process を呼ぶ口は作りません。Process は�
 | [`run_on: updated`](#run_on-updated) | 新しい値が届いた周期だけ、EC の周期で本体を動かす |
 | [接続の `case`](#接続の-case) | 戻り値がレコードの union の Process から、結果の種類(枝)ごとに流し先を分ける(0.7.0 から) |
 
+1 回の call の中で、結果の種類ごとに次に呼ぶ子を選びたいときは、Composite の [match](/ja/guides/composition/#match-結果の種類ごとに子を選ぶ)(0.8.0 から)を使います。
+
 どれも使わなければ、今までの設定ファイルと Process はそのまま同じに動きます。
 
 ## 例: 走った距離ごとに自己位置を直す
@@ -266,6 +268,7 @@ hold_action: obstacle ahead (step 30)
 - 型の検査は、`case` の枝のレコードと受け手の引数で行います。
 - 同じ上流・下流・引数の組に、`case` だけ違う接続を 2 本は作れません(接続の識別子に `case` は入りません)。
 - Topic の publish・subscribe には `case` を付けません。Composite の外側の接続には付けられます。
+- 同じ分岐を 1 つの Composite の中で書くこともできます([Composite の match](/ja/guides/composition/#match-結果の種類ごとに子を選ぶ)、0.8.0 から)。接続の `case` は枝ごとに別の Process・別の System へ流せ、match は枝を選んで子を呼ぶところまでを 1 回の call で済ませます。
 
 ## 古い juiz とつなぐとき
 
