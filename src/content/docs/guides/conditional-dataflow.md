@@ -21,6 +21,8 @@ There is no API for calling another Process from inside a Process. A Process say
 | [`run_on: updated`](#run_on-updated) | Runs the body in an EC cycle only when a new value has arrived |
 | [Connection `case`](#connection-case) | Routes the result of a Process that returns a record union to different destinations by its kind (branch) (from 0.7.0) |
 
+To choose the next child by the kind of result within a single call, use a Composite [match](/guides/composition/#match-choose-a-child-by-the-kind-of-result) (from 0.8.0).
+
 If you use none of them, your existing configuration files and Processes behave exactly as before.
 
 ## Example: correct the position every meter
@@ -266,6 +268,7 @@ hold_action: obstacle ahead (step 30)
 - The type check uses the record of the `case` branch and the receiving argument.
 - You cannot create two connections between the same upstream, downstream and argument that differ only in `case` (`case` is not part of the connection identifier).
 - Topic publish/subscribe does not take `case`. Connections on the outside of a Composite do.
+- The same branching can also be written inside one Composite ([Composite match](/guides/composition/#match-choose-a-child-by-the-kind-of-result), from 0.8.0). Connection `case` can route each branch to a different Process or System, while a match picks the branch and calls the child within one call.
 
 ## Connecting to older juiz
 
