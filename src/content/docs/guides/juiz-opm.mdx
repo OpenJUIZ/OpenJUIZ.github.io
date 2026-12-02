@@ -15,8 +15,8 @@ The diagrams in the chapters of the [tutorial](/tutorial/) on this site were dra
 
 ![The abbreviated diagram of talker_listener from tutorial chapter 5. The EC ec0 runs talker_talk0 every second, and the output of talker_talk0 goes to the argument arg1 of listener_listen0 over a push connection](../../../assets/tutorial-diagrams/talker_listener.png)
 
-:::note[A separate command from juiz]
-juiz_opm is not part of the `juiz` command, and juiz does not need it to run.
+:::note[Also available as `juiz opl`]
+In juiz versions after 0.8.1, juiz_opm is built into the `juiz` command, and `juiz opl <command>` does the same thing (`juiz opl from-conf ...`, `juiz opl draw ...`). You can read `juiz_opm` on this page as `juiz opl`. juiz does not need juiz_opm to run.
 :::
 
 ## Install
@@ -27,9 +27,9 @@ juiz_opm is not part of the `juiz` command, and juiz does not need it to run.
 <TabItem label="Linux">
 
 ```sh
-curl -LO https://github.com/OpenJUIZ/juiz_opm/releases/download/v0.1.0/juiz_opm-v0.1.0-x86_64-unknown-linux-gnu.tar.gz
-tar xzf juiz_opm-v0.1.0-x86_64-unknown-linux-gnu.tar.gz
-cp juiz_opm-v0.1.0-x86_64-unknown-linux-gnu/juiz_opm ~/.local/bin/
+curl -LO https://github.com/OpenJUIZ/juiz_opm/releases/download/v0.2.1/juiz_opm-v0.2.1-x86_64-unknown-linux-gnu.tar.gz
+tar xzf juiz_opm-v0.2.1-x86_64-unknown-linux-gnu.tar.gz
+cp juiz_opm-v0.2.1-x86_64-unknown-linux-gnu/juiz_opm ~/.local/bin/
 ```
 
 </TabItem>
@@ -38,23 +38,23 @@ cp juiz_opm-v0.1.0-x86_64-unknown-linux-gnu/juiz_opm ~/.local/bin/
 Use the `aarch64-apple-darwin` archive on Apple silicon and `x86_64-apple-darwin` on Intel Macs.
 
 ```sh
-curl -LO https://github.com/OpenJUIZ/juiz_opm/releases/download/v0.1.0/juiz_opm-v0.1.0-aarch64-apple-darwin.tar.gz
-tar xzf juiz_opm-v0.1.0-aarch64-apple-darwin.tar.gz
-cp juiz_opm-v0.1.0-aarch64-apple-darwin/juiz_opm /usr/local/bin/
+curl -LO https://github.com/OpenJUIZ/juiz_opm/releases/download/v0.2.1/juiz_opm-v0.2.1-aarch64-apple-darwin.tar.gz
+tar xzf juiz_opm-v0.2.1-aarch64-apple-darwin.tar.gz
+cp juiz_opm-v0.2.1-aarch64-apple-darwin/juiz_opm /usr/local/bin/
 ```
 
 </TabItem>
 <TabItem label="Windows">
 
-Download and unpack [juiz_opm-v0.1.0-x86_64-pc-windows-msvc.zip](https://github.com/OpenJUIZ/juiz_opm/releases/download/v0.1.0/juiz_opm-v0.1.0-x86_64-pc-windows-msvc.zip), and put `juiz_opm.exe` in a folder on your PATH.
+Download and unpack [juiz_opm-v0.2.1-x86_64-pc-windows-msvc.zip](https://github.com/OpenJUIZ/juiz_opm/releases/download/v0.2.1/juiz_opm-v0.2.1-x86_64-pc-windows-msvc.zip), and put `juiz_opm.exe` in a folder on your PATH.
 
 </TabItem>
 </Tabs>
 
-With a Rust toolchain you can also install from source.
+With a Rust toolchain you can also install it from crates.io.
 
 ```sh
-cargo install --git https://github.com/OpenJUIZ/juiz_opm juiz_opm
+cargo install juiz_opm
 ```
 
 Drawing needs two more tools. Making, checking and converting models back to conf do not.
@@ -187,6 +187,19 @@ The Process `proc0` and the Container `container0` with initial value 100, made 
 The output of `twist0` goes to the argument `twist` of `move0` over a pull connection, and the output of `move0` to the argument `pose` of `print0` over a push connection. → [8. Data types](/tutorial/datatype/)
 
 ![Abbreviated diagram of typed_pose: pull from twist0 to move0, push from move0 to print0](../../../assets/tutorial-diagrams/typed_pose.png)
+
+## Let Claude draw it
+
+juiz_opm has a **skill** that lets Claude use this command to draw juiz systems and write designs in juiz-OPL. With the skill installed, when you ask Claude to "draw this conf" or "write the design including the planned Process", Claude makes the model with juiz_opm, checks it, and then shows the abbreviated diagram.
+
+In [Claude Code](https://claude.com/claude-code), install the juiz_opm repository as a plugin.
+
+```text
+/plugin marketplace add OpenJUIZ/juiz_opm
+/plugin install juiz-opm@juiz-opm
+```
+
+Without plugins, copy the [skills/juiz-opm](https://github.com/OpenJUIZ/juiz_opm/tree/main/skills/juiz-opm) folder of the repository to `~/.claude/skills/`. On claude.ai, zip the folder and upload it as a skill in the settings. The environment Claude runs in also needs juiz_opm (or a juiz with `juiz opl`).
 
 ## Other uses
 

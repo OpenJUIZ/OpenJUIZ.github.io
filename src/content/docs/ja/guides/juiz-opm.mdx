@@ -15,8 +15,8 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 ![チュートリアル第 5 章の talker_listener を描いた略式図。EC ec0 が talker_talk0 を 1 秒ごとに起こし、talker_talk0 の出力が push 接続で listener_listen0 の引数 arg1 に渡る](../../../../assets/tutorial-diagrams/talker_listener.png)
 
-:::note[juiz とは別のコマンドです]
-juiz_opm は `juiz` コマンドには入っていません。juiz を動かすのに juiz_opm は要りません。
+:::note[`juiz opl` でも使えます]
+juiz 0.8.1 より後の版では、juiz_opm が `juiz` コマンドに入っていて、`juiz opl <命令>` で同じことができます(`juiz opl from-conf ...`、`juiz opl draw ...`)。このページの `juiz_opm` は `juiz opl` と読み替えてかまいません。juiz を動かすのに juiz_opm は要りません。
 :::
 
 ## 入れる
@@ -27,9 +27,9 @@ juiz_opm は `juiz` コマンドには入っていません。juiz を動かす�
 <TabItem label="Linux">
 
 ```sh
-curl -LO https://github.com/OpenJUIZ/juiz_opm/releases/download/v0.1.0/juiz_opm-v0.1.0-x86_64-unknown-linux-gnu.tar.gz
-tar xzf juiz_opm-v0.1.0-x86_64-unknown-linux-gnu.tar.gz
-cp juiz_opm-v0.1.0-x86_64-unknown-linux-gnu/juiz_opm ~/.local/bin/
+curl -LO https://github.com/OpenJUIZ/juiz_opm/releases/download/v0.2.1/juiz_opm-v0.2.1-x86_64-unknown-linux-gnu.tar.gz
+tar xzf juiz_opm-v0.2.1-x86_64-unknown-linux-gnu.tar.gz
+cp juiz_opm-v0.2.1-x86_64-unknown-linux-gnu/juiz_opm ~/.local/bin/
 ```
 
 </TabItem>
@@ -38,23 +38,23 @@ cp juiz_opm-v0.1.0-x86_64-unknown-linux-gnu/juiz_opm ~/.local/bin/
 Apple シリコンの Mac では `aarch64-apple-darwin`、Intel の Mac では `x86_64-apple-darwin` のファイルを使います。
 
 ```sh
-curl -LO https://github.com/OpenJUIZ/juiz_opm/releases/download/v0.1.0/juiz_opm-v0.1.0-aarch64-apple-darwin.tar.gz
-tar xzf juiz_opm-v0.1.0-aarch64-apple-darwin.tar.gz
-cp juiz_opm-v0.1.0-aarch64-apple-darwin/juiz_opm /usr/local/bin/
+curl -LO https://github.com/OpenJUIZ/juiz_opm/releases/download/v0.2.1/juiz_opm-v0.2.1-aarch64-apple-darwin.tar.gz
+tar xzf juiz_opm-v0.2.1-aarch64-apple-darwin.tar.gz
+cp juiz_opm-v0.2.1-aarch64-apple-darwin/juiz_opm /usr/local/bin/
 ```
 
 </TabItem>
 <TabItem label="Windows">
 
-[juiz_opm-v0.1.0-x86_64-pc-windows-msvc.zip](https://github.com/OpenJUIZ/juiz_opm/releases/download/v0.1.0/juiz_opm-v0.1.0-x86_64-pc-windows-msvc.zip) を落として展開し、`juiz_opm.exe` を PATH の通ったフォルダに置きます。
+[juiz_opm-v0.2.1-x86_64-pc-windows-msvc.zip](https://github.com/OpenJUIZ/juiz_opm/releases/download/v0.2.1/juiz_opm-v0.2.1-x86_64-pc-windows-msvc.zip) を落として展開し、`juiz_opm.exe` を PATH の通ったフォルダに置きます。
 
 </TabItem>
 </Tabs>
 
-Rust のツールチェーンがあれば、ソースから入れることもできます。
+Rust のツールチェーンがあれば、crates.io から入れることもできます。
 
 ```sh
-cargo install --git https://github.com/OpenJUIZ/juiz_opm juiz_opm
+cargo install juiz_opm
 ```
 
 図を描くには、ほかに次の 2 つが要ります。モデルを作る・検査する・conf に戻すだけなら要りません。
@@ -187,6 +187,19 @@ Component から作った Process `proc0` と、初期値 100 の Container `con
 `twist0` の出力を pull 接続で `move0` の引数 `twist` に、`move0` の出力を push 接続で `print0` の引数 `pose` に渡します。→ [8. データ型](/ja/tutorial/datatype/)
 
 ![typed_pose の略式図。twist0 から move0 へ pull、move0 から print0 へ push](../../../../assets/tutorial-diagrams/typed_pose.png)
+
+## Claude に描かせる
+
+juiz_opm には、Claude がこのコマンドを使って juiz のシステムを図にしたり、設計を juiz-OPL で書いたりするための **skill** があります。skill を入れると、Claude に「この conf の構成図を描いて」「計画中の Process も入れた設計を書いて」と頼んだとき、Claude が juiz_opm でモデルを作り、検査を通してから略式図を見せます。
+
+[Claude Code](https://claude.com/claude-code) では、juiz_opm のリポジトリをプラグインとして入れます。
+
+```text
+/plugin marketplace add OpenJUIZ/juiz_opm
+/plugin install juiz-opm@juiz-opm
+```
+
+プラグインを使わないときは、リポジトリの [skills/juiz-opm](https://github.com/OpenJUIZ/juiz_opm/tree/main/skills/juiz-opm) のフォルダーを `~/.claude/skills/` に写します。claude.ai では、このフォルダーを zip にして設定の skill から上げます。Claude が動く環境にも juiz_opm(か `juiz opl` の入った juiz)が要ります。
 
 ## そのほかの使い方
 
