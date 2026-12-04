@@ -7,7 +7,7 @@ sidebar:
 
 juiz は、Process の呼び出し・接続・ブローカー越しの要求・EC の周期を [OpenTelemetry](https://opentelemetry.io/)(OTel)のトレース・メトリクス・ログにして、OTLP で送れます。[Jaeger](https://www.jaegertracing.io/)・Grafana Tempo・Prometheus など、OTel に対応した道具で「どの呼び出しが、どの System・どのブローカーを通って、どこで時間を使ったか」を見られます。
 
-- **トレース**: Process の `call`・`invoke`・`execute`、接続の push・pull、Topic の publish と受け取り、ブローカー越しの要求が span になります。HTTP・IPC・QUIC(`qmp`)・Zenoh のブローカーをまたいでも 1 本のトレースにつながります。Process を書いた言語(Rust・Python・C++・Haskell・Zig)によらず同じに取れます。
+- **トレース**: Process の `call`・`invoke`・`execute`、接続の push・pull、Topic の publish と受け取り、ブローカー越しの要求が span になります。HTTP・IPC・QUIC(`qmp`)・Zenoh のブローカーをまたいでも 1 本のトレースにつながります。Process を書いた言語(Rust・Python・C++・Haskell・Zig)によらず同じに取れます。Python の Process の中で作った span も、その子としてつなげます([7](#7-python-の-process-の中の-span-をつなぐ))。
 - **メトリクス**: Process の時間と回数、EC の周期・遅れ・超過、ブローカーの要求の時間とフレームの大きさ、Topic の push の失敗。
 - **ログ**: juiz のログを、その時の trace_id・span_id を付けて送ります(既定はオフ)。
 
@@ -260,6 +260,97 @@ option:
 ```
 
 送るログの段階は `RUST_LOG` と同じです。Process の中(Python の `print` や言語の SDK のログ)、プラグインの中のログは送りません。
+
+## 7. Python の Process の中の span をつなぐ
+
+juiz 0.10.1 から、Python の Process の中で [opentelemetry-python](https://opentelemetry.io/docs/languages/python/) の API で作った span が、juiz の Process の span(`process.call detect0` など)の子になります。Process の中の「前処理」「推論」のような段ごとの時間を、juiz のトレースの中で見られます。
+
+```text
+process.call detect0      (juiz が作って送る)
+  ├ detect.preprocess     (Python の中で作る。Python の SDK が送る)
+  └ detect.infer
+```
+
+juiz は、Python の関数を呼ぶ間だけ、今の span の文脈を opentelemetry-python に渡します。中で作った span を送るのは Python の SDK なので、送り先は Python の側で決めます。
+
+Process を動かす Python に、SDK と OTLP の exporter を入れます(`pip install juiz-cli` で入れたなら同じ venv に)。
+
+```sh
+pip install opentelemetry-sdk opentelemetry-exporter-otlp-proto-grpc
+```
+
+`process/detect_python.py`:
+
+```python
+import time
+
+from juiz import juiz_process
+from opentelemetry import trace
+from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
+from opentelemetry.sdk.resources import Resource
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
+
+# Python の中の span の送り先を決める (このファイルが読み込まれるときに 1 度だけ動く)
+provider = TracerProvider(resource=Resource.create({"service.name": "otel_python"}))
+provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(endpoint="http://localhost:4317", insecure=True)))
+trace.set_tracer_provider(provider)
+
+tracer = trace.get_tracer("detect_python")
+
+
+@juiz_process
+def detect_python(n: int = 3) -> int:
+    """前処理と推論に分けて span を作る"""
+    with tracer.start_as_current_span("detect.preprocess"):
+        time.sleep(0.01)
+    found = 0
+    with tracer.start_as_current_span("detect.infer") as span:
+        for i in range(n):
+            time.sleep(0.005)
+            found += i % 2
+        span.set_attribute("detect.found", found)
+    return found
+```
+
+`otel_python.conf`:
+
+```yaml
+name: otel_python
+option:
+  http_broker:
+    start: true
+    port: 8000
+  telemetry:
+    enable: true
+plugins:
+  process_factories:
+    detect_python:
+      language: python
+      path: "./process"
+processes:
+  - type_name: detect_python
+    name: detect0
+```
+
+```sh
+juiz -f otel_python.conf -d
+```
+
+別のターミナルから呼びます。
+
+```sh
+juiz process call "http://127.0.0.1:8000/process/detect0::detect_python" '{"n": 3}' -p
+```
+
+Jaeger で `otel_python` を選ぶと、`process.call detect0` の下に `detect.preprocess` と `detect.infer` が並びます。juiz と Python の SDK が同じ collector に送るので、1 本のトレースになります。
+
+- Python の SDK の span を送るかどうか(サンプル)は、既定(ParentBased)なら juiz の span に従います。`ec_spans: overrun` の EC の下では、周期を超えた回の span だけが送られます。
+- juiz を `--otel` で起動していないとき、Python の中の span は親の無い別のトレースになります(Python の SDK はそのまま送ります)。
+- `trace.set_tracer_provider` が効くのは 1 度だけです(2 度目は警告を出して無視されます)。1 つの juiz で Python の Process をいくつも読み込むときは、どれか 1 つのファイル(か共通のモジュール)で作ります。
+- `juiz -f` で終わるとき、juiz は大域の TracerProvider の `force_flush` を呼んで、残った span を送ります。大域にせず自分で持つ provider は、自分で flush してください。
+- opentelemetry-api が入っていない Python では、最初の 1 回に info のログを出して、あとは何もしません。Process の呼び出しには影響しません。
+- Python の Process の中から juiz の別の Process を呼ぶときは、Python の span ではなく、呼んだ Process(`process.call detect0`)の span の子としてつながります。C++・Haskell・Zig・Rust の Process の中の span はまだつながりません。
 
 ## 設定
 

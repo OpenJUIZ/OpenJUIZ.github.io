@@ -7,7 +7,7 @@ sidebar:
 
 juiz can turn process calls, connections, requests over brokers and EC cycles into [OpenTelemetry](https://opentelemetry.io/) (OTel) traces, metrics and logs, and send them over OTLP. With OTel tools such as [Jaeger](https://www.jaegertracing.io/), Grafana Tempo or Prometheus you can see which call went through which System and broker, and where the time went.
 
-- **Traces**: `call`, `invoke` and `execute` of processes, push and pull of connections, publishing to and receiving from topics, and requests over brokers become spans. A call across HTTP, IPC, QUIC (`qmp`) or Zenoh brokers stays in one trace. It works the same whatever language the process is written in (Rust, Python, C++, Haskell, Zig).
+- **Traces**: `call`, `invoke` and `execute` of processes, push and pull of connections, publishing to and receiving from topics, and requests over brokers become spans. A call across HTTP, IPC, QUIC (`qmp`) or Zenoh brokers stays in one trace. It works the same whatever language the process is written in (Rust, Python, C++, Haskell, Zig). Spans you create inside Python processes can be connected as its children ([7](#7-connect-spans-inside-python-processes)).
 - **Metrics**: process durations and counts, EC period, lateness and overruns, broker request durations and frame sizes, and topic push failures.
 - **Logs**: juiz's logs, with the trace_id and span_id of the moment (off by default).
 
@@ -260,6 +260,97 @@ option:
 ```
 
 The level of logs sent follows `RUST_LOG`. Logs from inside processes (Python's `print`, the language SDKs' logs) and from plugins are not sent.
+
+## 7. Connect spans inside Python processes
+
+From juiz 0.10.1, spans you create with the [opentelemetry-python](https://opentelemetry.io/docs/languages/python/) API inside a Python process become children of juiz's process span (such as `process.call detect0`). You can see the time of each stage inside a process, like "preprocess" and "inference", within juiz's trace.
+
+```text
+process.call detect0      (created and sent by juiz)
+  ├ detect.preprocess     (created in Python, sent by the Python SDK)
+  └ detect.infer
+```
+
+While juiz calls a Python function, it hands the current span context to opentelemetry-python. The spans created inside are sent by the Python SDK, so you set where they go on the Python side.
+
+Install the SDK and the OTLP exporter into the Python that runs your processes (the same venv if you used `pip install juiz-cli`).
+
+```sh
+pip install opentelemetry-sdk opentelemetry-exporter-otlp-proto-grpc
+```
+
+`process/detect_python.py`:
+
+```python
+import time
+
+from juiz import juiz_process
+from opentelemetry import trace
+from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
+from opentelemetry.sdk.resources import Resource
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
+
+# Where the spans inside Python go (runs once, when this file is loaded)
+provider = TracerProvider(resource=Resource.create({"service.name": "otel_python"}))
+provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(endpoint="http://localhost:4317", insecure=True)))
+trace.set_tracer_provider(provider)
+
+tracer = trace.get_tracer("detect_python")
+
+
+@juiz_process
+def detect_python(n: int = 3) -> int:
+    """Create spans for the preprocess and inference stages"""
+    with tracer.start_as_current_span("detect.preprocess"):
+        time.sleep(0.01)
+    found = 0
+    with tracer.start_as_current_span("detect.infer") as span:
+        for i in range(n):
+            time.sleep(0.005)
+            found += i % 2
+        span.set_attribute("detect.found", found)
+    return found
+```
+
+`otel_python.conf`:
+
+```yaml
+name: otel_python
+option:
+  http_broker:
+    start: true
+    port: 8000
+  telemetry:
+    enable: true
+plugins:
+  process_factories:
+    detect_python:
+      language: python
+      path: "./process"
+processes:
+  - type_name: detect_python
+    name: detect0
+```
+
+```sh
+juiz -f otel_python.conf -d
+```
+
+Call it from another terminal.
+
+```sh
+juiz process call "http://127.0.0.1:8000/process/detect0::detect_python" '{"n": 3}' -p
+```
+
+Select `otel_python` in Jaeger and `detect.preprocess` and `detect.infer` appear under `process.call detect0`. juiz and the Python SDK send to the same collector, so they form one trace.
+
+- Whether the Python SDK samples a span follows juiz's span with the default sampler (ParentBased). Under an EC with `ec_spans: overrun`, only the spans of overrun cycles are sent.
+- When juiz runs without `--otel`, spans inside Python become separate traces without a parent (the Python SDK still sends them).
+- `trace.set_tracer_provider` takes effect only once (a second call is ignored with a warning). When one juiz loads several Python processes, create it in one of the files (or a shared module).
+- When `juiz -f` exits, juiz calls `force_flush` on the global TracerProvider to send the remaining spans. Flush a provider you keep yourself (not global) on your own.
+- If opentelemetry-api is not installed in that Python, juiz logs once at info level and does nothing more. Process calls are not affected.
+- When a Python process calls another juiz process, that call is connected as a child of the calling process's span (`process.call detect0`), not of the Python span. Spans inside C++, Haskell, Zig and Rust processes are not connected yet.
 
 ## Configuration
 
