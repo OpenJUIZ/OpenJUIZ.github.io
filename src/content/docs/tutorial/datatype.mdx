@@ -1080,9 +1080,7 @@ When you start it, juiz does not create the connection and exits with an error.
 
 ```sh
 juiz -f typed_mismatch.conf -d
-# Error:setup_objects() failed in setup in system.rs
-# ...
-#     2: Type examples.geometry.Twist2D@sha256:115b9e0f… cannot be read as examples.geometry.Pose2D@sha256:123b8c15… at 'Pose2D': record name examples.geometry.Twist2D does not match examples.geometry.Pose2D (add an alias to read it)
+# error: setup_objects() failed in setup in system.rs: ...: Type examples.geometry.Twist2D@sha256:115b9e0f… cannot be read as examples.geometry.Pose2D@sha256:123b8c15… at 'Pose2D': record name examples.geometry.Twist2D does not match examples.geometry.Pose2D (add an alias to read it)
 ```
 
 With untyped dictionaries, this connection would be made, and you would only notice the wrong values after running it.

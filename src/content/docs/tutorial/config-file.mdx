@@ -448,12 +448,7 @@ If `p_apply` names an argument the Process does not have, `juiz` stops with an e
 For example, if you mistype `step` as `stepp`, you get an error like this (the long lines in the middle are left out).
 
 ```text
-Error:setup_objects() failed in setup in system.rs
-
-Caused by:
-    ...
-    2: p_apply(arg_name='stepp', value=5)
-    3: Can not find Process::Inlet(stepp)
+error: setup_objects() failed in setup in system.rs: ...: p_apply(arg_name='stepp', value=5): Can not find Process::Inlet(stepp)
 ```
 
 You notice the typo when it starts, not after it is already running.
