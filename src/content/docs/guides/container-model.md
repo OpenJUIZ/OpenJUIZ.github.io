@@ -95,10 +95,7 @@ containers:
 - When the Container is created (at startup), juiz checks that the file exists, its size and its format, and computes its SHA-256. **If the file is missing or the format does not match, creating the Container fails.**
 
 ```text
-Error:setup_objects() failed in setup in system.rs
-    ...
-    2: model.path = 'models/nothing.stl'
-    3: ContainerModel file is not found: model file 'nothing.stl' can not be opened: No such file or directory (os error 2)
+error: setup_objects() failed in setup in system.rs: ...: model.path = 'models/nothing.stl': ContainerModel file is not found: model file 'nothing.stl' can not be opened: No such file or directory (os error 2)
 ```
 
 - The contents are not kept in memory; they are read from the file on every request. If you rewrite the file while juiz runs, the next request returns the new contents and SHA-256.

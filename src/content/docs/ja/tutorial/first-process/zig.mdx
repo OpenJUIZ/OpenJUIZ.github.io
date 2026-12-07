@@ -288,8 +288,7 @@ juiz process call "http://127.0.0.1:8000/process/my_juiz_add0::my_juiz_add" '{"a
 
 ```sh
 juiz process call "http://127.0.0.1:8000/process/my_juiz_add0::my_juiz_add" '{"a": 9223372036854775807, "b": 1}' -p
-# => Error: ...
-#    ... Zig plugin function (process(my_juiz_add)) failed (return_value=-1101): my_juiz_add returned error.Overflow ...
+# => error: ...: Zig plugin function (process(my_juiz_add)) failed (return_value=-1101): my_juiz_add returned error.Overflow ...
 ```
 
 関数が返した `error.Overflow` が、呼び出しのエラーとして返ってきます。`juiz` は動き続けているので、続けて呼び出せます。

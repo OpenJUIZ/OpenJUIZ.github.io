@@ -95,10 +95,7 @@ containers:
 - ファイルは Container を作るとき(起動時)に、あるか・大きさ・形式を確かめ、SHA-256 を計算します。**ファイルが無い・形式が合わないときは Container の作成がエラーになります**。
 
 ```text
-Error:setup_objects() failed in setup in system.rs
-    ...
-    2: model.path = 'models/nothing.stl'
-    3: ContainerModel file is not found: model file 'nothing.stl' can not be opened: No such file or directory (os error 2)
+error: setup_objects() failed in setup in system.rs: ...: model.path = 'models/nothing.stl': ContainerModel file is not found: model file 'nothing.stl' can not be opened: No such file or directory (os error 2)
 ```
 
 - 中身はメモリに持たず、取り出しのたびにファイルから読みます。実行中にファイルを書き換えると、次の取り出しから新しい中身と SHA-256 になります。

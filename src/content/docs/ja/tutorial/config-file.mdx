@@ -448,12 +448,7 @@ curl.exe -X PATCH "http://127.0.0.1:8000/api/container_process/execute?identifie
 たとえば `step` を `stepp` と書き間違えると、次のようなエラーになります(途中の長い行は省いています)。
 
 ```text
-Error:setup_objects() failed in setup in system.rs
-
-Caused by:
-    ...
-    2: p_apply(arg_name='stepp', value=5)
-    3: Can not find Process::Inlet(stepp)
+error: setup_objects() failed in setup in system.rs: ...: p_apply(arg_name='stepp', value=5): Can not find Process::Inlet(stepp)
 ```
 
 書き間違いに、動かしてから気づくのではなく、起動したときに気づけます。
